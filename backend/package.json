@@ -55,7 +55,7 @@
     "@zuvo/config": "workspace:*",
     "@zuvo/protocol": "workspace:*",
     "@zuvo/ui-tokens": "workspace:*",
-    "better-auth": "1.7.28",
+    "better-auth": "1.7.16",
     "bowser": "2.15.1",
     "bullmq": "6.7.10",
     "fastify": "5.12.8",
