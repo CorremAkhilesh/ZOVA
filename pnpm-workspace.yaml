@@ -15,3 +15,13 @@ ignoredBuiltDependencies:
   - lefthook
   - mongodb-memory-server
   - msgpackr-extract
+
+# Patched versions of indirect dependencies (pnpm audit, 2026-12-01). Both are in their parents'
+# ranges; the overrides keep an older copy from coming back. Checked before adding: registry
+# signatures, the code diff (cross-spawn) and the release tag + provenance (engine.io).
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical): command injection on Windows via batch files. Build tool only
+  # (frontend > workbox-build > glob > foreground-child).
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.2
+  # GHSA-v775-f652-7rv6 (high): Engine.IO DoS via an unhandled upgrade error (backend > socket.io).
+  engine.io@<6.6.12: ^6.6.13
