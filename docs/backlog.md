@@ -135,3 +135,30 @@ report.
   Notifications; a few terms ("PIN", "@mention") are left in English for the owner to decide.
 - **L21: phone landscape** (800×360) gets the two-pane layout with a ~230 px message area. Use the
   single pane when the height is under ~480 px.
+
+## CI: flaky tests
+
+From the CI data of 20 Nov – 1 Dec 2026 (60 runs). Quarantined tests are listed in
+`frontend/e2e/quarantine.ts` and run only in the non-required quarantine jobs
+(`docs/runbooks/ci.md` → "Flaky tests and the quarantine").
+
+- **Quarantined: `sync-stress` "one of them offline halfway", Firefox only** (since 1 Dec). Twice in
+  the full matrix a message of the person who went offline arrived twice or not at all. Chromium
+  (ten runs in a row, every pull request) stays green. Next: run it with `--repeat-each 20` on
+  Firefox, compare the outbox dumps the test writes on failure, and check whether Firefox
+  re-sends after the `online` event before the socket has re-joined.
+- **Watching: `poll-bubble.test.tsx` "taps the same option again to remove it"** (unit, once in 60
+  runs, 20 Nov). The third vote (`[]`) was not sent within the wait. The action queue looks
+  race-free (`again` flag); suspect leadership (`isLeader()`) flapping in jsdom. Quarantine it if it
+  fails again.
+- **Fixed in the CI-stability pull request** (move here if they come back):
+  - `createGroup` helper (toasts, design 375 px on Firefox): tapped the search result while the
+    debounced search was still replacing the list, and the people list changed height, moving
+    **Next** between mouse down and up. The helper now waits for the answer; the list has a fixed
+    height.
+  - `toasts.spec`: in-app toasts need a focused window; Ravi's window took the focus on Firefox and
+    WebKit. Asha's window now stays in front, as on a second device.
+  - `step17` scheduled message: "two minutes ahead", rounded down to the minute, could be under the
+    1-minute minimum on a slow runner. Now three minutes.
+  - `pwa.spec`: the service worker could still be `activating` when the test asked; the helper
+    now waits for `activated`.

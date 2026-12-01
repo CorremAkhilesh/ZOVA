@@ -1,0 +1,190 @@
+name: E2E full matrix
+
+# Firefox, WebKit, the phone viewport (Pixel 7) and the dev proxy: after every merge into main, every
+# night, and on demand. Not a required check and not part of the deploy: Chromium (ci.yml) gates
+# those. A failure opens (or comments on) one issue labelled `ci-full`. docs/runbooks/ci.md
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 20:45 UTC = 02:15 IST, every night.
+    - cron: '45 20 * * *'
+  workflow_dispatch:
+  # A pull request that changes this workflow, its scripts or the quarantine list runs it too.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/e2e-full.yml
+      - .github/actions/e2e-setup/**
+      - .github/scripts/**
+      - frontend/e2e/quarantine.ts
+
+concurrency:
+  group: e2e-full-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_ENV: test
+  TURBO_TELEMETRY_DISABLED: 1
+  LEFTHOOK: 0
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      e2e-matrix: ${{ steps.plan.outputs.matrix }}
+      quarantine: ${{ steps.quarantine.outputs.projects }}
+      any-quarantine: ${{ steps.quarantine.outputs.any }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build all packages
+        env:
+          NODE_ENV: production
+        run: pnpm build
+      - name: Upload the built app
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-build-full
+          path: |
+            frontend/dist
+            backend/dist
+          if-no-files-found: error
+          retention-days: 3
+      # After a merge, Chromium already ran in the deploy's CI: the other browsers only. Nightly,
+      # manual and pull request runs: everything.
+      - name: Plan the shards
+        id: plan
+        env:
+          SUITES: ${{ github.event_name == 'push' && 'extra' || 'all' }}
+        run: node .github/scripts/e2e-matrix.mjs "$SUITES" >> "$GITHUB_OUTPUT"
+      - name: Projects with quarantined tests
+        id: quarantine
+        run: node .github/scripts/quarantine-projects.mjs >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: ${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.total }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.e2e-matrix) }}
+    env:
+      CI: true
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download the built app
+        uses: actions/download-artifact@v8
+        with:
+          name: app-build-full
+      - uses: ./.github/actions/e2e-setup
+        with:
+          browser: ${{ matrix.browser }}
+      - name: Run Playwright (${{ matrix.project }}, shard ${{ matrix.shard }} of ${{ matrix.total }})
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.name }}-${{ matrix.shard }}.zip
+        run: >-
+          pnpm --filter @zuvo/frontend exec playwright test
+          --config ${{ matrix.config }}
+          --project ${{ matrix.project }}
+          --shard ${{ matrix.shard }}/${{ matrix.total }}
+      - name: Upload the blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: full-blob-report-${{ matrix.name }}-${{ matrix.shard }}
+          path: frontend/blob-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Quarantined tests, in the projects they are quarantined in: they report, never fail the run.
+  quarantine:
+    name: quarantine ${{ matrix.project }}
+    needs: build
+    if: needs.build.outputs.any-quarantine == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.build.outputs.quarantine) }}
+    env:
+      CI: true
+      QUARANTINE: only
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download the built app
+        uses: actions/download-artifact@v8
+        with:
+          name: app-build-full
+      - uses: ./.github/actions/e2e-setup
+        with:
+          # The phone viewport is Chromium; every other project is named after its browser.
+          browser: ${{ matrix.project == 'mobile' && 'chromium' || matrix.project }}
+      - name: Run the quarantined tests five times (no retry, to see how often they fail)
+        run: >-
+          pnpm --filter @zuvo/frontend exec playwright test
+          --project ${{ matrix.project }} --repeat-each 5 --retries 0 --pass-with-no-tests
+
+  report:
+    name: Full matrix result
+    needs: [build, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download the blob reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: full-blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - name: Merge them into one HTML report
+        run: pnpm --filter @zuvo/frontend exec playwright merge-reports --reporter html ../all-blob-reports
+      - name: Upload the HTML report
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-full
+          path: frontend/playwright-report
+          retention-days: 14
+      # main and nightly only: a pull request shows its result in its own checks.
+      - name: Open or update the ci-full issue
+        if: needs.e2e.result != 'success' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.e2e.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          gh label create ci-full --color B60205 --description "Full E2E matrix (Firefox, WebKit, mobile, dev proxy) failed" 2>/dev/null || true
+          body="The full E2E matrix ($EVENT, commit ${GITHUB_SHA::7}) ended with: **$RESULT**. Report and traces: $RUN_URL (artifact playwright-report-full). This does not block pull requests or the deploy; fix it or quarantine the test (frontend/e2e/quarantine.ts)."
+          open=$(gh issue list --label ci-full --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Full E2E matrix failed" --label ci-full --body "$body"
+          fi
+      - name: Result
+        env:
+          RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "Full matrix: $RESULT"
+          test "$RESULT" = success

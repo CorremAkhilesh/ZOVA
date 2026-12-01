@@ -60,9 +60,11 @@ test('a message scheduled a minute ahead arrives on its own', async ({ browser }
   await asha.page.getByRole('button', { name: 'Send', exact: true }).click({ button: 'right' });
   await asha.page.getByRole('button', { name: 'Schedule message' }).click();
   const dialog = asha.page.getByRole('dialog', { name: 'Schedule message' });
-  // Two minutes ahead at most, in the browser's own time zone, as the picker shows it.
+  // Three minutes ahead, in the browser's own time zone, as the picker shows it. The picker drops the
+  // seconds, so that is still more than two minutes: well past the 1-minute minimum even on a slow
+  // runner (two minutes ahead could be just under one minute by the time Schedule was pressed).
   const { date, time } = await asha.page.evaluate(() => {
-    const at = new Date(Date.now() + 120_000);
+    const at = new Date(Date.now() + 180_000);
     const pad = (n: number) => String(n).padStart(2, '0');
     return {
       date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,

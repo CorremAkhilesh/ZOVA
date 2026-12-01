@@ -21,6 +21,7 @@ runs:
         restore-keys: |
           turbo-${{ runner.os }}-${{ github.job }}-
 
+    # Retried once: the registry sometimes resets a connection (ECONNRESET) or stalls.
     - name: Install dependencies
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: bash .github/scripts/retry.sh 2 600 pnpm install --frozen-lockfile

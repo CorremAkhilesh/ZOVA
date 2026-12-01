@@ -156,6 +156,17 @@ export async function waitForActiveServiceWorker(page: Page) {
         }),
       );
     }
+    // Controlling is not yet activated: wait for the worker to finish activating.
+    const worker = registration.active;
+    if (worker && worker.state !== 'activated') {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          if (worker.state === 'activated') resolve();
+        };
+        worker.addEventListener('statechange', done);
+        done();
+      });
+    }
     return registration.active?.state;
   });
 }

@@ -148,10 +148,22 @@ export async function createGroup(page: Page, name: string, members: Person[]) {
   await page.getByRole('button', { name: 'New chat' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'New group' }).click();
   const dialog = page.getByRole('dialog', { name: 'New group' });
+  const results = dialog.getByRole('list', { name: 'People', exact: true });
   for (const member of members) {
     await dialog.getByRole('searchbox').fill(member.username);
-    await dialog.getByRole('button', { name: new RegExp(`@${member.username}`) }).click();
-    await expect(dialog.getByRole('list', { name: 'Selected people' })).toContainText(member.name);
+    // The search is debounced: until it answers, the list still shows recent people. Wait for the
+    // answer (only this person), so the tap lands on a list that no longer changes under it.
+    await expect
+      .poll(async () => {
+        const texts = await results.getByRole('button').allTextContents();
+        return texts.length === 1 && texts[0]?.includes(`@${member.username}`);
+      }, SLOW)
+      .toBe(true);
+    await results.getByRole('button', { name: new RegExp(`@${member.username}`) }).click();
+    await expect(dialog.getByRole('list', { name: 'Selected people' })).toContainText(
+      member.name,
+      SLOW,
+    );
   }
   await dialog.getByRole('button', { name: 'Next' }).click();
   const details = page.getByRole('dialog', { name: 'Name your group' });

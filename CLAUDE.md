@@ -347,9 +347,12 @@ companies' apps: never touch their Nginx sites, containers, databases or ports.
 ### Git & CI/CD
 
 - Work only on `dev`.
-- Push to `dev` → GitHub Actions runs CI (`.github/workflows/ci.yml`: quality, backend + frontend tests
-  with coverage gates, build + bundle budget, audit + gitleaks, and E2E on Chromium in parallel shards).
-  A pull request into `main` runs the full E2E matrix (Chromium, Firefox, WebKit, mobile, dev proxy).
+- Push to `dev` and pull requests into `main` → GitHub Actions runs CI (`.github/workflows/ci.yml`:
+  quality, backend + frontend tests with coverage gates, build + bundle budget, audit + gitleaks, and E2E
+  on Chromium in parallel shards; ≈ 10–15 min). The full E2E matrix (Firefox, WebKit, mobile, dev proxy:
+  `.github/workflows/e2e-full.yml`) runs after every merge into `main` and nightly; it is not required
+  and does not gate the deploy, and a failure opens a `ci-full` issue. Flaky tests are fixed or
+  quarantined (`frontend/e2e/quarantine.ts`).
   CI also deploys the production stack itself on the runner ("Production stack (Docker)": images,
   `up --wait`, `/v1/ready`, the real Nginx site, backup + restore). See `docs/runbooks/ci.md`.
   CI never uses secrets, Atlas or real SMTP.

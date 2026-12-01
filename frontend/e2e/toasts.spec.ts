@@ -17,6 +17,12 @@ for (const viewport of [
     const ravi = await newPerson(browser, 'Ravi');
     await asha.page.setViewportSize(viewport);
     await asha.page.goto('/chats');
+    // A toast shows only while the window is focused. Here both people share one machine: Ravi's
+    // window takes the focus when he sends (Firefox, WebKit), which a real second device never does.
+    // Asha's window stays in front, as hers would.
+    await asha.page.evaluate(() => {
+      document.hasFocus = () => true;
+    });
     await createGroup(asha.page, `Toasts ${viewport.name}`, [ravi]);
 
     // A message in another chat while Asha reads the group: an in-app toast.
