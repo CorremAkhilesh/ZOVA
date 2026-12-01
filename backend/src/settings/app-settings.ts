@@ -14,6 +14,7 @@ export function settingsFromEnv(env: Env): AppSettings {
     groupMaxMembers: 256,
     linkPreviews: true,
     adminChatUserCanReply: env.ADMIN_CHAT_USER_CAN_REPLY,
+    sessionDays: env.SESSION_DAYS,
     otpIpLimitPerHour: env.OTP_IP_LIMIT_PER_HOUR,
     otpFailuresPerEmailPerDay: OTP_FAILURES_PER_EMAIL_PER_DAY,
     autoCleanupDays: null,

@@ -92,8 +92,8 @@
       ]
     },
     "session": {
-      "q": "Why do I sign in again every 7 days?",
-      "a": "For your security, each sign-in lasts 7 days, even if you use {{brand}} every day. After that, sign in again with a new code. You’ll see a reminder in the app 24 hours before."
+      "q": "Why do I have to sign in again after some days?",
+      "a": "For your security, each sign-in lasts a fixed number of days (30 unless your organization chose otherwise), even if you use {{brand}} every day. After that, sign in again with a new code. You’ll see a reminder in the app 24 hours before."
     },
     "notifications": {
       "q": "How do I turn on notifications?",

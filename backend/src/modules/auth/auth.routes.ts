@@ -104,7 +104,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const found = body.token ? await context.internalAdapter.findSession(body.token) : null;
       if (!found) throw new AppError('INTERNAL_ERROR', 'Could not start the session.');
       await app.otpThrottle.resetAttempts(email);
-      forwardCookies(response, reply);
+      forwardCookies(response, reply, new Date(found.session.expiresAt));
       return toSessionResponse(
         found.session as AuthSessionRecord,
         (await loadUser(app, found.user.id)) ??

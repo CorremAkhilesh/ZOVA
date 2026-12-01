@@ -1,5 +1,10 @@
 import { resolve } from 'node:path';
-import { parseAllowedDomains } from '@zuvo/protocol';
+import {
+  parseAllowedDomains,
+  SESSION_DAYS_DEFAULT,
+  SESSION_DAYS_MAX,
+  SESSION_DAYS_MIN,
+} from '@zuvo/protocol';
 import { z } from 'zod';
 import { isVapidPrivateKey, isVapidPublicKey, vapidKeysMatch } from '../push/vapid.ts';
 
@@ -99,6 +104,19 @@ const envSchema = z
         .enum(['true', 'false'])
         .default('true')
         .transform((value) => value === 'true'),
+    ),
+    /**
+     * How many days one sign-in lasts (absolute, never extended by use). Only the default:
+     * Admin → Settings can choose 1 to 90 days for new sign-ins.
+     */
+    SESSION_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int()
+        .min(SESSION_DAYS_MIN)
+        .max(SESSION_DAYS_MAX)
+        .default(SESSION_DAYS_DEFAULT),
     ),
     /** OTP requests allowed per client IP per hour. */
     OTP_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).max(10_000).default(30),

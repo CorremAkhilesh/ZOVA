@@ -61,9 +61,24 @@ export function hasSessionCookie(request: FastifyRequest): boolean {
   return (request.headers.cookie ?? '').includes(`${COOKIE_PREFIX}.session_token=`);
 }
 
+/**
+ * The session cookie lives exactly as long as its session: Better Auth sets its own (longest)
+ * session length, while each sign-in's real expiry follows Admin → Settings.
+ */
+export function cookieUntil(cookie: string, expiresAt: Date, now = Date.now()): string {
+  if (!cookie.includes(`${COOKIE_PREFIX}.session_token=`)) return cookie;
+  const seconds = Math.max(0, Math.floor((expiresAt.getTime() - now) / 1000));
+  const withAge = /;\s*max-age=\d+/i.test(cookie)
+    ? cookie.replace(/(;\s*max-age=)\d+/i, `$1${seconds}`)
+    : `${cookie}; Max-Age=${seconds}`;
+  return withAge.replace(/(;\s*expires=)[^;]*/i, `$1${expiresAt.toUTCString()}`);
+}
+
 /** Copies Set-Cookie headers from a Better Auth Response onto the Fastify reply. */
-export function forwardCookies(response: Response, reply: FastifyReply): void {
-  const cookies = response.headers.getSetCookie();
+export function forwardCookies(response: Response, reply: FastifyReply, expiresAt?: Date): void {
+  const cookies = response.headers
+    .getSetCookie()
+    .map((cookie) => (expiresAt ? cookieUntil(cookie, expiresAt) : cookie));
   if (cookies.length > 0) reply.header('set-cookie', cookies);
 }
 

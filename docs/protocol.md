@@ -135,7 +135,7 @@ The server sends `session:revoked { reason }` and closes the socket:
 
 - **`revoked`:** the session was deleted, by logout, Devices or "This wasn't me".
 - **`deactivated`:** an admin deactivated the account.
-- **`expired`:** the session's 7 days are up (a timer per socket).
+- **`expired`:** the session's time is up (30 days by default; a timer per socket at its `expiresAt`).
 
 Do not reconnect after `session:revoked`. Every event also re-checks that the session still exists, in
 case a push between API instances was lost.

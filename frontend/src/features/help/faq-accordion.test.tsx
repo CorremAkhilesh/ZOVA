@@ -36,7 +36,7 @@ describe('FAQ accordion', () => {
     await renderApp('/help/faq', { width: DESKTOP_WIDTH });
     await screen.findByRole('heading', { level: 1, name: 'Common questions' });
     const first = question(/sign-in code/);
-    const second = question(/sign in again every 7 days/);
+    const second = question(/sign in again after some days/);
     const last = question(/delete my account/);
 
     first.focus();

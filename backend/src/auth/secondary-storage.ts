@@ -1,5 +1,6 @@
 import type { SecondaryStorage } from 'better-auth';
 import type { Redis } from 'ioredis';
+import { cacheSeconds } from './session-length.ts';
 
 const PREFIX = 'zuvo:ba:';
 
@@ -17,7 +18,9 @@ export function redisSecondaryStorage(redis: Redis): SecondaryStorage {
       return Number(results?.[0]?.[1] ?? 0);
     },
     set: async (key, value, ttl) => {
-      if (ttl && ttl > 0) await redis.set(PREFIX + key, value, 'EX', Math.ceil(ttl));
+      // A cached session never outlives the session itself (its own sign-in length).
+      const seconds = cacheSeconds(value, ttl);
+      if (seconds && seconds > 0) await redis.set(PREFIX + key, value, 'EX', Math.ceil(seconds));
       else await redis.set(PREFIX + key, value);
     },
     delete: async (key) => {

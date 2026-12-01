@@ -23,6 +23,7 @@ const DEFAULTS: AppSettings = {
   groupMaxMembers: 256,
   linkPreviews: true,
   adminChatUserCanReply: true,
+  sessionDays: 30,
   otpIpLimitPerHour: 30,
   otpFailuresPerEmailPerDay: 15,
   autoCleanupDays: null,
@@ -101,6 +102,32 @@ describe('Admin → Settings', () => {
     expect(screen.getByText('A whole number from 50 to 99.')).toBeInTheDocument();
     expect(screen.getByText('Fix the highlighted values first.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  });
+
+  it('how long a sign-in lasts: 1 to 90 days, saved with a reason', async () => {
+    const user = userEvent.setup();
+    const saved = serve();
+    await renderApp('/admin/settings', { width: MOBILE_WIDTH });
+    const days = await screen.findByLabelText('Sign-in lasts', {}, SLOW);
+    expect(days).toHaveValue('30');
+    for (const wrong of ['0', '91', '7.5']) {
+      await user.clear(days);
+      await user.type(days, wrong);
+      expect(days).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText('A whole number of days from 1 to 90.')).toBeInTheDocument();
+    }
+    await user.clear(days);
+    await user.type(days, '45');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Save 1 change?' });
+    expect(dialog).toHaveTextContent(/Sign-in lasts: 30.*→ 45/);
+    await user.type(within(dialog).getByLabelText('Reason'), 'Fewer sign-ins');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(saved).toEqual([
+        { changes: { sessionDays: 45 }, reset: [], reason: 'Fewer sign-ins' },
+      ]),
+    );
   });
 
   it('puts a changed setting back to its default', async () => {

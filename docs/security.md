@@ -17,7 +17,7 @@ Related: `docs/security-findings-backend.md` (route-by-route authorization revie
 | Message content, polls, drafts, reactions           | MongoDB (server-side history, ADR 0002) |
 | Media (photos, videos, voice, documents)            | Media disk behind `StorageDriver`       |
 | Accounts, profiles, privacy settings                | MongoDB                                 |
-| Sessions (7-day absolute) and OTP codes             | MongoDB + Redis (codes hashed)          |
+| Sessions (30-day absolute) and OTP codes            | MongoDB + Redis (codes hashed)          |
 | Web Push subscriptions (capability URLs)            | MongoDB                                 |
 | Secrets (`AUTH_SECRET`, SMTP, VAPID, DB/Redis URLs) | Env files on the server, GitHub Secrets |
 | Availability (disk, queues, rate limits)            | Server, Redis                           |
@@ -60,8 +60,9 @@ API (Fastify + Socket.IO) — authn on every route/event, authz per resource, Zo
 - Codes are stored hashed, 10 min TTL, 5 attempts, 60 s resend cooldown, 5 codes/email/hour, per-IP
   limit; same response whether an allowed email has an account.
 - Session cookie `__Secure-zuvo.session_token` in production: host-only, `httpOnly`, `Secure`,
-  `SameSite=Lax`; 7 days absolute (no refresh). Better Auth's origin check (`trustedOrigins`) plus
-  Lax block cross-site writes (CSRF). Sessions can be listed and revoked; new-login email with
+  `SameSite=Lax`; absolute (no refresh), 30 days by default, 1–90 in Admin → Settings for new sign-ins.
+  The cookie's `Max-Age`, the Redis session cache and the socket timer all end with the session.
+  Better Auth's origin check (`trustedOrigins`) plus Lax block cross-site writes (CSRF). Sessions can be listed and revoked; new-login email with
   "This wasn't me" revokes all of them. Deactivation revokes all sessions at once.
 - Sockets: authenticated from the session cookie; the `Origin` header is checked against the
   allow-list (cross-site WebSocket hijacking).

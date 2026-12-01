@@ -62,7 +62,7 @@ describe('a production build', () => {
   });
 
   it(
-    'sets the session cookie host-only, __Secure-, Secure, HttpOnly, SameSite=Lax, 7 days',
+    'sets the session cookie host-only, __Secure-, Secure, HttpOnly, SameSite=Lax, 30 days',
     async () => {
       const email = 'prod-cookie@corremadvisory.com';
       expect((await requestOtp(app(), email)).statusCode).toBe(200);
@@ -79,7 +79,11 @@ describe('a production build', () => {
       );
       expect(flags.some((flag) => flag.startsWith('domain='))).toBe(false);
       const maxAge = Number(flags.find((flag) => flag.startsWith('max-age='))?.split('=')[1]);
-      expect(maxAge).toBe(7 * 24 * 60 * 60);
+      // As long as the session itself (30 days by default), not Better Auth's longest length.
+      const signedIn = verified.json().session as { expiresAt: string };
+      const left = (Date.parse(signedIn.expiresAt) - Date.now()) / 1000;
+      expect(Math.abs(maxAge - left)).toBeLessThan(5);
+      expect(Math.abs(maxAge - 30 * 24 * 60 * 60)).toBeLessThan(5);
       // Every other cookie Better Auth may set is protected the same way.
       for (const cookie of cookies) expect(cookie.toLowerCase()).toContain('httponly');
     },
