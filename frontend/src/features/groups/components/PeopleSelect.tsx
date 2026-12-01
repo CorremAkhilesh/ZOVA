@@ -91,10 +91,8 @@ export function PeopleSelect({ selected, onChange, excludeIds, max }: PeopleSele
           autoFocus
         />
       </div>
-      <ul
-        aria-label={t('groups.results')}
-        className="max-h-64 min-h-24 space-y-0.5 overflow-y-auto"
-      >
+      {/* A fixed height: results arriving or changing never move the buttons below the list. */}
+      <ul aria-label={t('groups.results')} className="h-64 space-y-0.5 overflow-y-auto">
         {results.isError && options.length === 0 ? (
           <li role="alert" className="p-3 text-sm text-danger">
             {t('groups.searchFailed')}

@@ -1,7 +1,16 @@
 # CI runbook
 
-Workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
-Runs on every push to `dev`, every pull request into `main`, and on demand (**Actions → CI → Run workflow**).
+Two workflows:
+
+- [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml): the fast CI that pull requests wait
+  for and that the deploy runs on the exact `main` commit. Quality, unit and integration tests,
+  build, security, the production stack and **Chromium** E2E.
+- [`.github/workflows/e2e-full.yml`](../../.github/workflows/e2e-full.yml): the full browser
+  matrix (Firefox, WebKit, the Pixel 7 viewport, the dev proxy). It runs after every merge into
+  `main`, every night at 02:15 IST, on demand, and on pull requests that change it. It is **not** a
+  required check and does not gate the deploy. A failure on `main` or at night opens (or comments
+  on) one issue labelled **`ci-full`**.
+
 A newer push to the same branch cancels the run that is still going.
 
 CI uses **no secrets**. It never connects to MongoDB Atlas, the real SMTP server or the VPS. Every
@@ -9,18 +18,50 @@ value is fake and local to the runner, and `NODE_ENV=test`.
 
 ## What runs when
 
-| Trigger                       | Quality, tests, build, security | E2E shards                                                                          | Target time |
-| ----------------------------- | ------------------------------- | ----------------------------------------------------------------------------------- | ----------- |
-| push to `dev`                 | all                             | Chromium × 3                                                                        | ≤ 10 min    |
-| pull request into `main`      | all                             | Chromium × 3, Firefox × 3, WebKit × 3, mobile (Pixel 7) × 2, dev-proxy Chromium × 3 | ≤ 20 min    |
-| manual run (**Run workflow**) | all                             | same as a pull request                                                              | ≤ 20 min    |
+| Trigger                                 | Workflow                    | E2E                                                                             | Target time |
+| --------------------------------------- | --------------------------- | ------------------------------------------------------------------------------- | ----------- |
+| pull request into `main`, push to `dev` | `ci.yml`                    | Chromium × 3 (skipped when only Markdown or `docs/` changed)                    | ≈ 10–15 min |
+| deploy (merge into `main`)              | `ci.yml` (via `deploy.yml`) | Chromium × 3                                                                    | ≈ 10–15 min |
+| merge into `main`                       | `e2e-full.yml`              | Firefox × 3, WebKit × 3, mobile × 2, dev-proxy × 3 (Chromium ran in the deploy) | ≈ 15 min    |
+| every night, manual run                 | `e2e-full.yml`              | everything above plus Chromium × 3                                              | ≈ 15 min    |
 
 The shard list comes from [`.github/scripts/e2e-matrix.mjs`](../../.github/scripts/e2e-matrix.mjs)
-(`node .github/scripts/e2e-matrix.mjs full` prints the full matrix). Change shard counts there; aim for about 5 minutes of tests
-per shard.
+(`node .github/scripts/e2e-matrix.mjs <chromium|extra|all>`). Change shard counts there; aim for
+about 5 minutes of tests per shard. Whether a pull request is docs-only comes from
+[`.github/scripts/docs-only.mjs`](../../.github/scripts/docs-only.mjs) (every changed file ends in
+`.md` or is under `docs/`).
 
-Run #60 (before the split, one E2E job for every browser): E2E 39 min 18 s, wall ≈ 39 min. Since
-then a push to `dev` runs Chromium only, in 3 shards, on the app that the build job already built.
+Before the split (Dec 2026, last 60 runs): pull request wall time median 9.7 min but p90 34 min,
+because Firefox and WebKit jobs waited up to 23 min on `apt` while installing system libraries.
+
+## Infrastructure safeguards
+
+- **Runner image pinned:** `ubuntu-24.04` everywhere, never `ubuntu-latest`, so an image switch is a
+  deliberate change here.
+- **Timeouts:** every job has one (5–25 min), and every install is time-boxed: a stalled mirror
+  costs minutes, not the job.
+- **Retries for network steps** through [`.github/scripts/retry.sh`](../../.github/scripts/retry.sh)
+  (`retry.sh <attempts> <seconds per attempt> <command>`): `pnpm install`, `pnpm audit`, the
+  Playwright browser and its system libraries (2 tries), the Redis image pull, and the gitleaks
+  download (`curl --retry`).
+- **Browsers and system packages cached:** [`.github/actions/e2e-setup`](../../.github/actions/e2e-setup/action.yml)
+  restores the browser (one cache per browser and Playwright version) and, for Firefox and WebKit,
+  the `.deb` files of their system libraries, so `playwright install-deps` installs without
+  downloading. apt gets 30 s timeouts and 3 retries (`/etc/apt/apt.conf.d/90-zuvo-ci`) instead of
+  waiting forever.
+
+## Flaky tests and the quarantine
+
+- A test that fails and then passes on the same commit is **flaky**: find the cause and fix it
+  (a fixed sleep instead of waiting for a state, state shared between tests, an overlay or toast in
+  the way, a clock edge). Retries stay at 1.
+- When the cause cannot be fixed at once, **quarantine** the test in
+  [`frontend/e2e/quarantine.ts`](../../frontend/e2e/quarantine.ts): its title, the projects it is
+  flaky in, what fails and since when, plus an entry under "CI: flaky tests" in
+  [`docs/backlog.md`](../backlog.md). The required E2E jobs leave it out (`grepInvert`). The
+  non-required **E2E quarantine** jobs run only those tests (`QUARANTINE=only`, five times in the
+  full matrix, no retries) and report how often they still fail. Remove the entry once it is fixed.
+- To see the quarantine locally: `QUARANTINE=only CI=1 pnpm exec playwright test --project firefox`.
 
 ## Jobs
 
@@ -101,8 +142,8 @@ cannot pass arguments to `redis-server` (password, eviction policy).
   required check pick up the new result (or use **Re-run failed jobs**, which re-runs both).
 - **Re-run failed jobs:** run page → **Re-run jobs → Re-run failed jobs**. Use this for flaky
   infrastructure; flaky tests must be fixed.
-- **Fresh run without a push:** **Actions → CI → Run workflow** (choose the branch). This runs the
-  full browser matrix, like a pull request.
+- **Fresh run without a push:** **Actions → CI → Run workflow** (choose the branch) for the fast
+  CI, or **Actions → E2E full matrix → Run workflow** for every browser.
 - **Stale cache:** the MongoDB binary cache is keyed on `pnpm-lock.yaml`, each browser cache on the
   Playwright version. To clear one, go to **Actions → Caches** and delete the entry.
 
@@ -131,7 +172,9 @@ delete `main`, not even an admin.
 
   Require **`E2E`**, not the shard jobs (`E2E chromium 1/3`, …): the shard list changes with the
   trigger and with shard counts, while `E2E` is always there and only passes when every shard
-  passed. A check appears in the picker only after it has run once, so open the first pull request
+  passed (or none had to run, for a docs-only pull request). Since Dec 2026 it covers Chromium
+  only. **Not required:** `What changed`, `Sync stress (x10, Chromium)`, `E2E quarantine (not
+  required)`, and everything in the `E2E full matrix` workflow. A check appears in the picker only after it has run once, so open the first pull request
   (or start a manual run) before choosing them. If a job is renamed, update this list and the
   ruleset in the same change.
 - **Block force pushes** and **restrict deletions**.

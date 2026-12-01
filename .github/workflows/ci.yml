@@ -1,12 +1,16 @@
 name: CI
 
+# The fast CI that pull requests wait for (and that the deploy runs on the exact main commit):
+# quality, unit + integration tests, build, security, the production stack and Chromium E2E.
+# Firefox, WebKit, the phone viewport and the dev proxy run in e2e-full.yml after a merge into main
+# and every night; they do not hold up a pull request or a deploy. docs/runbooks/ci.md
 on:
   push:
     branches: [dev]
   pull_request:
     branches: [main]
   workflow_dispatch:
-  # deploy.yml runs this whole CI on the exact main commit before it deploys.
+  # deploy.yml runs this CI on the exact main commit before it deploys.
   workflow_call:
 
 # One run per branch: a newer push cancels the outdated run.
@@ -24,10 +28,28 @@ env:
   LEFTHOOK: 0
 
 jobs:
+  # Pull requests that change only documentation skip the E2E shards.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Docs only?
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          EVENT: ${{ github.event_name }}
+        run: node .github/scripts/docs-only.mjs >> "$GITHUB_OUTPUT"
+
   quality:
     name: Quality (Biome + typecheck)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -38,8 +60,8 @@ jobs:
 
   test-backend:
     name: Backend + shared tests (coverage ≥ 80%)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       # Fake, runner-local values only.
       REDIS_PASSWORD: ci-redis-password
@@ -52,7 +74,9 @@ jobs:
       # A plain `services:` container cannot take redis-server arguments, so Redis is started
       # here with a password and noeviction, then health-checked before the tests run.
       - name: Start Redis (password-protected, noeviction)
+        timeout-minutes: 5
         run: |
+          bash .github/scripts/retry.sh 3 120 docker pull --quiet redis:8-alpine
           docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8-alpine \
             redis-server --requirepass "$REDIS_PASSWORD" --maxmemory 256mb \
             --maxmemory-policy noeviction --appendonly no
@@ -89,7 +113,7 @@ jobs:
 
   test-frontend:
     name: Frontend tests (coverage ≥ 70%)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -116,10 +140,11 @@ jobs:
 
   build:
     name: Build + bundle budget
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       e2e-matrix: ${{ steps.plan.outputs.matrix }}
+      quarantine: ${{ steps.quarantine.outputs.any }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -139,18 +164,20 @@ jobs:
             backend/dist
           if-no-files-found: error
           retention-days: 3
-      - name: Plan the E2E shards (push → Chromium; pull request or manual run → every browser)
+      - name: Plan the E2E shards (Chromium; the other browsers run in e2e-full.yml)
         id: plan
-        env:
-          SUITES: ${{ github.event_name == 'push' && 'dev' || 'full' }}
-        run: node .github/scripts/e2e-matrix.mjs "$SUITES" >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/e2e-matrix.mjs chromium >> "$GITHUB_OUTPUT"
+      - name: Quarantined Chromium tests?
+        id: quarantine
+        run: node .github/scripts/quarantine-projects.mjs chromium >> "$GITHUB_OUTPUT"
 
   e2e:
     name: E2E ${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.total }}
-    needs: build
-    runs-on: ubuntu-latest
-    # About 5 minutes of tests per shard; the limit leaves room for a retry of slow tests.
-    timeout-minutes: 25
+    needs: [changes, build]
+    if: needs.changes.outputs.docs-only != 'true'
+    runs-on: ubuntu-24.04
+    # About 5 minutes of tests per shard; the limit leaves room for one retry of slow tests.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.e2e-matrix) }}
@@ -162,43 +189,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-
       - name: Download the built app
         uses: actions/download-artifact@v8
         with:
           name: app-build
-
-      - name: Playwright version
-        id: playwright
-        working-directory: frontend
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      # One cache per browser and Playwright version: a shard downloads only the browser it runs.
-      - name: Cache the ${{ matrix.browser }} browser
-        id: browser-cache
-        uses: actions/cache@v6
+      - uses: ./.github/actions/e2e-setup
         with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install ${{ matrix.browser }} and its system libraries
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @zuvo/frontend exec playwright install --with-deps ${{ matrix.browser }}
-
-      # A cached browser still needs its system libraries. The runner image already has what
-      # Chromium needs; Firefox and WebKit need a few more packages.
-      - name: Install the system libraries for ${{ matrix.browser }}
-        if: steps.browser-cache.outputs.cache-hit == 'true' && matrix.browser != 'chromium'
-        run: pnpm --filter @zuvo/frontend exec playwright install-deps ${{ matrix.browser }}
-
-      - name: Cache MongoDB binary (mongodb-memory-server)
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            mongodb-binaries-${{ runner.os }}-
-
+          browser: ${{ matrix.browser }}
       - name: Run Playwright (${{ matrix.project }}, shard ${{ matrix.shard }} of ${{ matrix.total }})
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.name }}-${{ matrix.shard }}.zip
@@ -207,7 +204,6 @@ jobs:
           --config ${{ matrix.config }}
           --project ${{ matrix.project }}
           --shard ${{ matrix.shard }}/${{ matrix.total }}
-
       # Always, so the merged report covers every shard (the traces of failures are inside).
       - name: Upload the blob report
         if: ${{ !cancelled() }}
@@ -218,15 +214,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Quarantined Chromium tests (frontend/e2e/quarantine.ts) run here and report, but never fail CI.
+  e2e-quarantine:
+    name: E2E quarantine (not required)
+    needs: [changes, build]
+    if: needs.changes.outputs.docs-only != 'true' && needs.build.outputs.quarantine == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    env:
+      CI: true
+      QUARANTINE: only
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download the built app
+        uses: actions/download-artifact@v8
+        with:
+          name: app-build
+      - uses: ./.github/actions/e2e-setup
+        with:
+          browser: chromium
+      - name: Run the quarantined tests (no retry, to see how often they fail)
+        run: >-
+          pnpm --filter @zuvo/frontend exec playwright test
+          --project chromium --retries 0 --pass-with-no-tests
+
   # The live-sync stress test (e2e/sync-stress.spec.ts), ten times in a row with no retries: a race
   # that shows once in ten is a bug, not bad luck.
   sync-stress:
     name: Sync stress (x10, Chromium)
-    needs: build
+    needs: [changes, build]
     # On dev pushes and pull requests; the deploy (main) already ran it on the same code.
-    if: github.ref != 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    if: github.ref != 'refs/heads/main' && needs.changes.outputs.docs-only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       CI: true
       MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
@@ -234,41 +258,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-
       - name: Download the built app
         uses: actions/download-artifact@v8
         with:
           name: app-build
-
-      - name: Playwright version
-        id: playwright
-        working-directory: frontend
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache the Chromium browser
-        id: browser-cache
-        uses: actions/cache@v6
+      - uses: ./.github/actions/e2e-setup
         with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: playwright-${{ runner.os }}-chromium-${{ steps.playwright.outputs.version }}
-
-      - name: Install Chromium and its system libraries
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @zuvo/frontend exec playwright install --with-deps chromium
-
-      - name: Cache MongoDB binary (mongodb-memory-server)
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            mongodb-binaries-${{ runner.os }}-
-
+          browser: chromium
       - name: Run the sync stress test ten times
         run: >-
           pnpm --filter @zuvo/frontend exec playwright test e2e/sync-stress.spec.ts
           --project chromium --repeat-each 10 --retries 0 --workers 1 --reporter list
-
       # A failed run says which messages never reached the server and what each outbox held.
       - name: Keep the failure report
         if: failure()
@@ -278,13 +278,13 @@ jobs:
           path: frontend/test-results/
           retention-days: 7
 
-  # The one E2E check for branch protection, whatever the matrix holds: one HTML report for all
-  # shards, and green only if every shard passed.
+  # The one E2E check for branch protection: one HTML report for all shards, green only if every
+  # shard passed (or none had to run: a docs-only pull request).
   e2e-report:
     name: E2E
-    needs: e2e
+    needs: [changes, e2e]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -311,8 +311,10 @@ jobs:
       - name: Every shard passed
         env:
           RESULT: ${{ needs.e2e.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
         run: |
-          echo "E2E shards: $RESULT"
+          echo "E2E shards: $RESULT (docs only: $DOCS_ONLY)"
+          if [ "$RESULT" = skipped ] && [ "$DOCS_ONLY" = true ]; then exit 0; fi
           test "$RESULT" = success
 
   # The production stack as the server runs it (deploy/docker-compose.prod.yml): setup-env.sh, the
@@ -320,8 +322,8 @@ jobs:
   # real host Nginx site (HTTP/2, headers, cache, WebSocket) and backup + restore. Fake secrets only.
   prod-stack:
     name: Production stack (Docker)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       NODE_ENV: production
     steps:
@@ -351,7 +353,7 @@ jobs:
 
   security:
     name: Security (audit + secret scan)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -360,11 +362,13 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: pnpm audit (fail on high/critical)
-        run: pnpm audit --audit-level high
+        run: bash .github/scripts/retry.sh 2 180 pnpm audit --audit-level high
       - name: Gitleaks secret scan
         env:
           GITLEAKS_VERSION: 8.30.1
         run: |
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            | tar -xz gitleaks
+          curl -sSfL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 120 \
+            -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks git --redact --verbose --exit-code 1 .

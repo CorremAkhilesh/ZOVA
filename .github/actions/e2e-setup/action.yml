@@ -1,0 +1,80 @@
+name: E2E setup
+description: >-
+  One Playwright browser with its system libraries, and the MongoDB binary for the test API, from
+  caches where possible. Installs are retried and time-boxed so a stalled apt mirror or download
+  cannot hold a job for long (docs/runbooks/ci.md).
+
+inputs:
+  browser:
+    description: chromium, firefox or webkit
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Playwright version
+      id: playwright
+      shell: bash
+      working-directory: frontend
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    # One cache per browser and Playwright version: a job downloads only the browser it runs.
+    - name: Cache the ${{ inputs.browser }} browser
+      id: browser-cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+        key: playwright-${{ runner.os }}-${{ inputs.browser }}-${{ steps.playwright.outputs.version }}
+
+    # The runner image has what Chromium needs. Firefox and WebKit need extra system packages:
+    # their .deb files are cached, so a run installs them without downloading anything.
+    - name: Cache the system packages for ${{ inputs.browser }}
+      if: inputs.browser != 'chromium'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/apt-archives
+        key: apt-ubuntu-24.04-${{ inputs.browser }}-${{ steps.playwright.outputs.version }}
+
+    # apt waits forever on a stalled mirror by default: give it timeouts and retries, and keep the
+    # downloaded packages in the cached folder.
+    - name: Make apt fail fast and keep its packages
+      if: inputs.browser != 'chromium'
+      shell: bash
+      run: |
+        mkdir -p ~/.cache/apt-archives/partial
+        printf '%s\n' \
+          'Acquire::Retries "3";' \
+          'Acquire::http::Timeout "30";' \
+          'Acquire::https::Timeout "30";' \
+          "Dir::Cache::Archives \"$HOME/.cache/apt-archives/\";" \
+          'APT::Keep-Downloaded-Packages "true";' \
+          'Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+          | sudo tee /etc/apt/apt.conf.d/90-zuvo-ci > /dev/null
+
+    - name: Install ${{ inputs.browser }} (cache miss; 2 tries, 8 min each)
+      if: steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: >-
+        bash .github/scripts/retry.sh 2 480
+        pnpm --filter @zuvo/frontend exec playwright install --with-deps ${{ inputs.browser }}
+
+    - name: Install the system libraries for ${{ inputs.browser }} (2 tries, 7 min each)
+      if: steps.browser-cache.outputs.cache-hit == 'true' && inputs.browser != 'chromium'
+      shell: bash
+      run: >-
+        bash .github/scripts/retry.sh 2 420
+        pnpm --filter @zuvo/frontend exec playwright install-deps ${{ inputs.browser }}
+
+    # apt ran as root: make the cached packages readable for the cache upload at the end of the job.
+    - name: Let the cache keep the packages
+      if: inputs.browser != 'chromium'
+      shell: bash
+      run: sudo chown -R "$(id -u):$(id -g)" ~/.cache/apt-archives
+
+    - name: Cache MongoDB binary (mongodb-memory-server)
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+        key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          mongodb-binaries-${{ runner.os }}-

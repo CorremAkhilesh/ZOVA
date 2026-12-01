@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { assertPortsFree } from './e2e/port-guard';
+import { quarantineFilter } from './e2e/quarantine';
 
 /**
  * E2E runs against the production build (`vite preview`), so the service worker and manifest are
@@ -36,6 +37,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  // Quarantined tests (e2e/quarantine.ts) are left out here; QUARANTINE=only runs just them.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], ...FAKE_MIC } },
     // Firefox, WebKit and a mobile viewport run in CI (CLAUDE.md §7).
@@ -47,7 +49,7 @@ export default defineConfig({
           { name: 'mobile', use: { ...devices['Pixel 7'], ...FAKE_MIC } },
         ]
       : []),
-  ],
+  ].map((project) => ({ ...project, ...quarantineFilter(project.name) })),
   webServer: [
     {
       // Test API: in-memory MongoDB + in-memory mailer (OTPs readable via /v1/test/outbox).
