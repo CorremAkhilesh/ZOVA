@@ -7,7 +7,15 @@ export const OTP_LENGTH = 6;
 export const OTP_TTL_SECONDS = 10 * 60;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
-export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * How long one sign-in lasts, in days: absolute from the sign-in, never extended by use. The
+ * default comes from the server's env (SESSION_DAYS); Admin → Settings can choose 1 to 90 days,
+ * which applies to new sign-ins only.
+ */
+export const SESSION_DAYS_DEFAULT = 30;
+export const SESSION_DAYS_MIN = 1;
+export const SESSION_DAYS_MAX = 90;
+export const DAY_SECONDS = 24 * 60 * 60;
 /** Warn this long before the session's absolute expiry. */
 export const SESSION_EXPIRY_WARNING_SECONDS = 24 * 60 * 60;
 

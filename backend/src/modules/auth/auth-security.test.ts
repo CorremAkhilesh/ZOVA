@@ -130,26 +130,88 @@ describe('rate limits', () => {
   });
 });
 
-describe('absolute 7-day sessions', () => {
-  it('never extends the session, then reports SESSION_EXPIRED after 7 days', async () => {
+const DAY = 24 * 3600 * 1000;
+const lifetimeDays = (session: { createdAt: string; expiresAt: string }) =>
+  (Date.parse(session.expiresAt) - Date.parse(session.createdAt)) / DAY;
+
+describe('absolute 30-day sessions', () => {
+  it('still signed in on day 29, never extended by use, SESSION_EXPIRED after 30 days', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const app = await start();
     const { cookie, response } = await signIn(app, 'neha@corremadvisory.com');
-    const expiresAt = response.json().session.expiresAt as string;
+    const { session } = response.json();
+    const expiresAt = session.expiresAt as string;
+    expect(lifetimeDays(session)).toBeCloseTo(30, 3);
     const signedInAt = Date.now();
 
-    // Activity on days 1, 3 and 6 must not move the expiry.
-    for (const days of [1, 3, 6]) {
-      vi.setSystemTime(signedInAt + days * 24 * 3600 * 1000);
+    // Activity on days 1, 10, 20 and 29 must not move the expiry.
+    for (const days of [1, 10, 20, 29]) {
+      vi.setSystemTime(signedInAt + days * DAY);
       const active = await me(app, cookie);
-      expect(active.statusCode).toBe(200);
+      expect(active.statusCode, `day ${days}`).toBe(200);
       expect(active.json().session.expiresAt).toBe(expiresAt);
     }
 
-    vi.setSystemTime(Date.parse(expiresAt) + 60_000);
+    vi.setSystemTime(signedInAt + 30 * DAY + 60_000);
     const expired = await me(app, cookie);
     expect(expired.statusCode).toBe(401);
     expect(expired.json().code).toBe('SESSION_EXPIRED');
+  });
+
+  it('SESSION_DAYS in env sets the default length', async () => {
+    const app = await start({ SESSION_DAYS: '14' });
+    const { response } = await signIn(app, 'ravi@corremadvisory.com');
+    expect(lifetimeDays(response.json().session)).toBeCloseTo(14, 3);
+  });
+
+  it('Admin → Settings changes the length of new sign-ins only, audited', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const app = await start();
+    const admin = await signIn(app, 'admin@corremadvisory.com');
+    const before = await signIn(app, 'asha@corremadvisory.com');
+    expect(lifetimeDays(before.response.json().session)).toBeCloseTo(30, 3);
+
+    const saved = await app.inject({
+      method: 'PUT',
+      url: '/v1/admin/settings',
+      headers: headers(admin.cookie),
+      payload: { changes: { sessionDays: 10 }, reason: 'Shorter sign-ins' },
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    const audit = await app.inject({
+      method: 'GET',
+      url: '/v1/admin/audit-log?limit=1',
+      headers: headers(admin.cookie),
+    });
+    expect(audit.json().items[0]).toMatchObject({
+      action: 'settings.change',
+      reason: 'Shorter sign-ins',
+      details: { setting: 'sessionDays', from: 30, to: 10 },
+    });
+
+    const after = await signIn(app, 'bharat@corremadvisory.com');
+    expect(lifetimeDays(after.response.json().session)).toBeCloseTo(10, 3);
+
+    // Day 11: the new sign-in has ended; the one from before keeps its own 30 days.
+    vi.setSystemTime(Date.now() + 11 * DAY);
+    expect((await me(app, after.cookie)).json().code).toBe('SESSION_EXPIRED');
+    const kept = await me(app, before.cookie);
+    expect(kept.statusCode).toBe(200);
+    expect(kept.json().session.expiresAt).toBe(before.response.json().session.expiresAt);
+  });
+
+  it('refuses a length outside 1 to 90 days', async () => {
+    const app = await start();
+    const admin = await signIn(app, 'admin@corremadvisory.com');
+    for (const sessionDays of [0, 91, 7.5]) {
+      const response = await app.inject({
+        method: 'PUT',
+        url: '/v1/admin/settings',
+        headers: headers(admin.cookie),
+        payload: { changes: { sessionDays }, reason: 'Try it' },
+      });
+      expect(response.statusCode, String(sessionDays)).toBe(400);
+    }
   });
 });
 

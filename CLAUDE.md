@@ -205,7 +205,9 @@
   - Same response whether the email exists or not
 - **Session**
   - httpOnly + Secure + SameSite cookie
-  - **Absolute** expiry of 7 days from login — no sliding extension; after 7 days the user must log in again with OTP
+  - **Absolute** expiry of 30 days from login (default) — no sliding extension; after that the user must log in
+    again with OTP. Admin → Settings can choose 1–90 days (`sessionDays`, audited; env `SESSION_DAYS` is only the
+    default). A change applies to new logins only: running sessions keep their own expiry
   - Warn in-app 24 h before expiry
 - **Session management**
   - Sessions list with device / browser / last active; revoke one or all
@@ -265,7 +267,9 @@
   `__Secure-` prefix) in production. Lax rather than Strict so opening the app from an email link
   isn't treated as logged out; cross-site writes are blocked by Lax plus an app-wide origin check on
   every state-changing request (`APP_URL` + `CORS_ORIGINS`; see `docs/security.md`).
-- **Sessions:** 7 days absolute (`disableSessionRefresh`), stored in MongoDB (and cached in Redis).
+- **Sessions:** absolute (`disableSessionRefresh`), 30 days by default (Admin → Settings: 1–90), stored in MongoDB
+  (and cached in Redis). Better Auth's `expiresIn` is the longest allowed (90 days); the session-create hook sets
+  each new login's `expiresAt`, and the cookie `Max-Age`, the Redis cache TTL and the socket timer all follow it.
 - **Production is same-origin:** the server's Nginx sends `/` to the web container and `/v1` +
   `/socket.io` to the API, so `API_URL` = `APP_URL` = `https://zuvo.corremadvisory.com`.
 - **OTP emails** go through the BullMQ `email` queue (`pnpm dev` also starts the worker). Codes are

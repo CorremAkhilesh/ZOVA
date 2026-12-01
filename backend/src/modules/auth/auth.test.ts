@@ -50,9 +50,9 @@ describe('OTP sign-up / sign-in', () => {
     expect(body.user).toMatchObject({ email, role: 'user', status: 'active', displayName: null });
     expect(body.needsProfile).toBe(true);
 
-    const sevenDays = 7 * 24 * 3600 * 1000;
+    const thirtyDays = 30 * 24 * 3600 * 1000;
     const lifetime = Date.parse(body.session.expiresAt) - Date.parse(body.session.createdAt);
-    expect(Math.abs(lifetime - sevenDays)).toBeLessThan(5000);
+    expect(Math.abs(lifetime - thirtyDays)).toBeLessThan(5000);
   });
 
   it('answers identically whether or not the account exists', async () => {

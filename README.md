@@ -8,7 +8,7 @@ addresses can sign in. Owned by Correm Advisory India Pvt. Ltd.
 
 ## What works today
 
-- **Sign-in:** email and a 6-digit code, 7-day sessions, a list of signed-in devices, new-login alerts.
+- **Sign-in:** email and a 6-digit code, 30-day sessions (1–90 in Admin → Settings), a list of signed-in devices, new-login alerts.
 - **People:** profiles, a unique `@username`, privacy settings, and admin tools with an audit log.
 - **Chat:** real-time one-to-one messages, ticks, typing and last seen, and offline use with a local
   database that syncs when back online.
@@ -248,7 +248,7 @@ To send the test email through the queue instead of directly, start `dev:worker`
 3. Open <http://127.0.0.1:5191> and enter your `@corremadvisory.com` email.
 4. The 6-digit code arrives by email (check spam). Type or paste it, then choose your name.
 
-Only `@corremadvisory.com` addresses can sign in. Sessions last 7 days and are never extended.
+Only `@corremadvisory.com` addresses can sign in. Sessions last 30 days by default (Admin → Settings: 1–90, for new sign-ins) and are never extended.
 
 ### Local Redis (Memurai on port 6391)
 

@@ -16,6 +16,7 @@ export const KIND: Record<AppSettingKey, 'gb' | 'number' | 'toggle' | 'calls' | 
   groupMaxMembers: 'number',
   linkPreviews: 'toggle',
   adminChatUserCanReply: 'toggle',
+  sessionDays: 'number',
   otpIpLimitPerHour: 'number',
   otpFailuresPerEmailPerDay: 'number',
   autoCleanupDays: 'days',

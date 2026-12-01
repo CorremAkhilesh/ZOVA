@@ -114,6 +114,7 @@ async function setupAuth(app: FastifyInstance, options: AuthPluginOptions) {
     },
     secondaryStorage: redis ? redisSecondaryStorage(redis) : undefined,
     rateLimitEnabled: env.NODE_ENV !== 'test',
+    sessionDays: () => app.settings.current().sessionDays,
   });
 
   app.decorate('auth', auth);

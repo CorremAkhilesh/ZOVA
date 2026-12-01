@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateTimeSchema } from '../common/id.ts';
+import { SESSION_DAYS_MAX, SESSION_DAYS_MIN } from './auth.ts';
 import { GROUP_MEMBERS_MAX } from './groups.ts';
 import { adminReasonSchema } from './security.ts';
 
@@ -24,6 +25,8 @@ export const appSettingsSchema = z.object({
   linkPreviews: z.boolean(),
   /** Whether people can reply in a chat started by a hidden admin. */
   adminChatUserCanReply: z.boolean(),
+  /** How many days one sign-in lasts (absolute); for new sign-ins only. */
+  sessionDays: z.number().int().min(SESSION_DAYS_MIN).max(SESSION_DAYS_MAX),
   /** Sign-in codes one network address may ask for in an hour. */
   otpIpLimitPerHour: z.number().int().min(5).max(10_000),
   /** Wrong codes for one email in a day before it is locked until the next day. */

@@ -1,10 +1,11 @@
 import { brand } from '@zuvo/config';
 import {
   type AppLanguage,
+  DAY_SECONDS,
   OTP_LENGTH,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
-  SESSION_TTL_SECONDS,
+  SESSION_DAYS_MAX,
 } from '@zuvo/protocol';
 import { betterAuth, type SecondaryStorage } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
@@ -24,6 +25,7 @@ import {
   isAdminEmail,
   suspensionOf,
 } from './policy.ts';
+import { sessionExpiry } from './session-length.ts';
 
 /** Header our Fastify layer sets from `request.ip` (proxy-aware); client values are overwritten. */
 export const CLIENT_IP_HEADER = 'x-zuvo-client-ip';
@@ -42,6 +44,8 @@ export interface AuthOptions {
   dispatcher: EmailDispatcher;
   secondaryStorage: SecondaryStorage | undefined;
   rateLimitEnabled: boolean;
+  /** How many days a new sign-in lasts (Admin → Settings, else env SESSION_DAYS), read per sign-in. */
+  sessionDays: () => number;
   /** Called after a sign-in on an account that had signed in before (new-login alert). */
   onNewLogin?: (login: NewLogin) => Promise<void>;
   /** A session was deleted, by any route: logout, Devices, "This wasn't me", deactivation. */
@@ -137,8 +141,9 @@ export function createAuth(options: AuthOptions) {
     },
 
     session: {
-      // Absolute 7-day sessions: never extended, whatever the user does.
-      expiresIn: SESSION_TTL_SECONDS,
+      // Absolute sessions: never extended, whatever the user does. Better Auth's own length is the
+      // longest allowed; the session-create hook below sets each new sign-in's real expiry.
+      expiresIn: SESSION_DAYS_MAX * DAY_SECONDS,
       disableSessionRefresh: true,
       // Keep sessions in MongoDB too (listing/revoking), even with Redis as secondary storage.
       storeSessionInDatabase: true,
@@ -257,6 +262,8 @@ export function createAuth(options: AuthOptions) {
             if ((user as { status?: string }).status === 'deactivated') throw accountDeactivated();
             const suspended = suspensionOf(user as Parameters<typeof suspensionOf>[0]);
             if (suspended) throw accountSuspended(suspended);
+            // The length chosen now (Admin → Settings): sessions already running keep their own.
+            return { data: { ...session, expiresAt: sessionExpiry(options.sessionDays()) } };
           },
           after: async (session, ctx) => {
             const adapter = ctx?.context.internalAdapter;

@@ -19,7 +19,7 @@ const SECTIONS: Array<{ key: string; settings: AppSettingKey[] }> = [
     key: 'features',
     settings: ['calls', 'status', 'linkPreviews', 'adminChatUserCanReply', 'groupMaxMembers'],
   },
-  { key: 'signIn', settings: ['otpIpLimitPerHour', 'otpFailuresPerEmailPerDay'] },
+  { key: 'signIn', settings: ['sessionDays', 'otpIpLimitPerHour', 'otpFailuresPerEmailPerDay'] },
 ];
 
 function Form({ data }: { data: AdminSettingsResponse }) {

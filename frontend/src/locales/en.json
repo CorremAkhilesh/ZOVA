@@ -2009,6 +2009,12 @@
           "invalid": "A whole number from 2 to 256.",
           "unit": "people"
         },
+        "sessionDays": {
+          "label": "Sign-in lasts",
+          "hint": "Days until people sign in again with a new code. Using the app never extends it. Applies to new sign-ins; people signed in now keep their own end date.",
+          "invalid": "A whole number of days from 1 to 90.",
+          "unit": "days"
+        },
         "otpIpLimitPerHour": {
           "label": "Codes per network per hour",
           "hint": "Sign-in codes one network address can ask for in an hour.",
