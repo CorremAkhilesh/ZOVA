@@ -8,7 +8,7 @@ on:
     branches: [main]
   schedule:
     # 20:45 UTC = 02:15 IST, every night.
-    - cron: '45 20 * * *'
+    - cron: "45 20 * * *"
   workflow_dispatch:
   # A pull request that changes this workflow, its scripts or the quarantine list runs it too.
   pull_request:
