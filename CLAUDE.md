@@ -334,7 +334,7 @@ companies' apps: never touch their Nginx sites, containers, databases or ports.
 | Compose | project `zuvo`, `deploy/docker-compose.prod.yml`, code in `/var/www/zuvo` (root-owned) |
 | Env     | `/var/www/zuvo/deploy/.env.prod` (600), created once by `deploy/scripts/setup-env.sh`  |
 | Data    | `/var/data/zuvo/{db,redis,uploads}` (bind mounts). Never `docker compose down -v`      |
-| Backups | `/var/backups/zuvo`: pre-deploy dumps + daily dump/media (14 days), cron at 02:30      |
+| Backups | `/var/backups/zuvo`: pre-deploy dumps + daily dump/media (14 days), cron 21:00 UTC     |
 | DB      | `zuvo_prod` in its own `mongo:8.0` container; Redis in its own container               |
 
 - **No separate landing website** (decided in Step 19). Install guides, FAQ, privacy note and contact

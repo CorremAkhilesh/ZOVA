@@ -1,5 +1,6 @@
-# /etc/cron.d/zuvo-backup (root:root 0644): daily Zuvo backup at 02:30 server time.
+# /etc/cron.d/zuvo-backup (root:root 0644): daily Zuvo backup at 21:00 UTC (02:30 IST; the server runs
+# on UTC). The backup folder is named after the UTC day: the 02:30 IST run on the 8th writes daily/<7th>/.
 # Installed by docs/runbooks/first-deploy.md step 7. Log: /var/log/zuvo-backup.log
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-30 2 * * * root /bin/bash /var/www/zuvo/deploy/scripts/backup.sh >> /var/log/zuvo-backup.log 2>&1
+0 21 * * * root /bin/bash /var/www/zuvo/deploy/scripts/backup.sh >> /var/log/zuvo-backup.log 2>&1

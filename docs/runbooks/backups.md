@@ -8,8 +8,11 @@ production stack on every push (job "Production stack (Docker)", `deploy/ci/back
 | Backup          | When                                         | Where (`/var/backups/zuvo/…`)          | Kept           |
 | --------------- | -------------------------------------------- | -------------------------------------- | -------------- |
 | Pre-deploy dump | every deploy and rollback, before index sync | `predeploy/zuvo-<UTC time>.archive.gz` | newest 10      |
-| Daily           | 02:30 (`/etc/cron.d/zuvo-backup`)            | `daily/<YYYY-MM-DD>/`                  | 14 days (≥ 3)  |
+| Daily           | 21:00 UTC = 02:30 IST (`cron.d/zuvo-backup`) | `daily/<YYYY-MM-DD>/`                  | 14 days (≥ 3)  |
 | Env file        | once, by `setup-env.sh`; and in every daily  | `env/`, `daily/<day>/env.prod`         | forever / 14 d |
+
+The server runs on UTC, so a daily folder is named after the UTC day: the 02:30 IST run on the
+8th writes `daily/<7th>/`. There is still exactly one per day.
 
 A daily folder holds `zuvo_prod.archive.gz` (gzip `mongodump` archive, tested with `gzip -t`),
 `uploads/` (the media folder; unchanged files are hard links to the day before, so a day costs
