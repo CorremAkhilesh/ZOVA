@@ -1,7 +1,7 @@
 # First production deploy (shared company server)
 
 > **Status:** first production deploy done on 2026-11-16; Steps 1–8 verified. The backup cron runs
-> at 02:30 server time (UTC), which is 08:00 IST.
+> at 21:00 UTC (the server's time), which is 02:30 IST.
 
 The owner runs these steps once, by hand, over SSH (PuTTY). After that every merge into `main`
 deploys by itself (`.github/workflows/deploy.yml`). Design: `docs/adr/0009-production-hosting.md`.
@@ -114,7 +114,7 @@ again and `nginx -t` + reload.
 
 ## 7. Backups
 
-`sudo install -m 644 /var/www/zuvo/deploy/cron/zuvo-backup /etc/cron.d/zuvo-backup` (daily 02:30),
+`sudo install -m 644 /var/www/zuvo/deploy/cron/zuvo-backup /etc/cron.d/zuvo-backup` (daily 21:00 UTC = 02:30 IST),
 run it once by hand (`sudo bash /var/www/zuvo/deploy/scripts/backup.sh` → `OK:`), then the restore
 test (`sudo bash /var/www/zuvo/deploy/scripts/restore.sh --test <day>` → `OK: restore test`).
 Details, the real restore and the off-server options: `docs/runbooks/backups.md`.
