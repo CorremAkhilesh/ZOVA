@@ -48,7 +48,7 @@ describe('profile and username', () => {
     );
     expect(fetched.profile).toMatchObject({
       username: 'alice',
-      about: "Hey there! I'm using Zuvo",
+      about: "Hey there! I'm using Team Chat",
     });
     const edited = await call('PATCH', '/v1/me/profile', alice.cookie, { about: 'Building Zuvo' });
     expect(myProfileResponseSchema.parse(edited.json()).profile.about).toBe('Building Zuvo');

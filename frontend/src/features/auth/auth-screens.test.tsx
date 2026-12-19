@@ -57,7 +57,7 @@ describe('email step', () => {
     await user.type(email, 'someone@gmail.com');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Only @corremadvisory.com email addresses can use Zuvo',
+      'Only @corremadvisory.com email addresses can use Team Chat',
     );
     expect(email).toHaveAttribute('aria-invalid', 'true');
     expect(called).toBe(false);

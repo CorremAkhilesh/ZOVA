@@ -219,7 +219,7 @@ describe('test outbox route', () => {
     await readOtp(app, email);
     const response = await app.inject({ method: 'GET', url: `/v1/test/outbox/latest?to=${email}` });
     expect(response.statusCode).toBe(200);
-    expect(response.json().subject).toMatch(/^\d{6} is your Zuvo verification code$/);
+    expect(response.json().subject).toMatch(/^\d{6} is your Team Chat verification code$/);
     expect(outbox(app).outbox).toHaveLength(1);
   });
 });

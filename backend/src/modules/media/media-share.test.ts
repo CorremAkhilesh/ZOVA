@@ -8,7 +8,7 @@ import { deleteForEveryone } from '../../chats/message-actions.service.ts';
 import { sendMessage } from '../../chats/messages.service.ts';
 import { cleanupDeletedMedia } from '../../media/media-access.ts';
 
-// "Share to Zuvo": one upload, several chats. The first chat's message attaches the file; the
+// "Share to Team Chat": one upload, several chats. The first chat's message attaches the file; the
 // others send it by reference (`sharedMediaId`), so the server holds one upload, one file.
 
 let built: Awaited<ReturnType<typeof buildTestApp>>;

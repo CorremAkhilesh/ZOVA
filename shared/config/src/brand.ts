@@ -2,15 +2,14 @@
  * Single source of truth for the product brand.
  * The brand name, domains and colors must never be hard-coded anywhere else.
  */
-const NAME = 'Zuvo';
+const NAME = 'Team Chat';
 
 export const brand = {
   name: NAME,
   tagline: 'Fast, private chat for the Correm team',
   /** The tagline in Hindi, for emails written to people who chose Hindi. */
   taglineHi: 'Correm टीम के लिए तेज़ और निजी चैट',
-  description:
-    'Zuvo is fast, private chat for the Correm Advisory team on every device, right in the browser.',
+  description: `${NAME} is fast, private chat for the Correm Advisory team on every device, right in the browser.`,
   company: 'Correm Advisory India Pvt. Ltd.',
   /** The company as people say it ("Correm's IT/server team"). */
   companyShort: 'Correm',
@@ -19,12 +18,12 @@ export const brand = {
   domains: {
     organization: 'corremadvisory.com',
     /** Production: the app, `/v1` and `/socket.io` on one origin (host Nginx; no staging). */
-    app: 'zuvo.corremadvisory.com',
+    app: 'teamchat.corremadvisory.com',
   },
   supportEmail: 'nova@corremadvisory.com',
   email: {
     /** Display name used in every outgoing email's "From" header. */
-    senderName: 'Zuvo',
+    senderName: NAME,
   },
   colors: {
     /** Deep indigo — primary brand color. */

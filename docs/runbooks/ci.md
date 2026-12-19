@@ -196,6 +196,6 @@ delete `main`, not even an admin.
 - **`deploy.yml`** (push to `main`, or a manual run on `main`): calls `ci.yml` on the same commit
   (`workflow_call`), then the `Deploy to production` job (environment `production`) runs
   `sudo -n /usr/local/bin/correm-deploy zuvo <sha>` over SSH and checks
-  `https://zuvo.corremadvisory.com/v1/ready`, then that `/v1/health` names the deployed commit.
+  `https://teamchat.corremadvisory.com/v1/ready`, then that `/v1/health` names the deployed commit.
   Without all five `VPS_*` secrets it skips green with a
   notice. Server side: `docs/runbooks/first-deploy.md`.

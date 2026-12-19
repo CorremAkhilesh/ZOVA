@@ -45,7 +45,7 @@ export const sendMessagePayloadSchema = z
     statusId: objectIdSchema.optional(),
     /**
      * A file I already uploaded (for another chat), sent here by reference: nothing uploads again.
-     * "Share to Zuvo" sends one file to several chats this way.
+     * "Share to Team Chat" sends one file to several chats this way.
      */
     sharedMediaId: objectIdSchema.optional(),
   })

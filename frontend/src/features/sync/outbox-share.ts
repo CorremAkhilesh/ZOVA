@@ -9,7 +9,7 @@ type Preview = (
 ) => Promise<void>;
 
 /**
- * One file to several chats ("Share to Zuvo"): the file uploads once, on the first chat's row; each
+ * One file to several chats ("Share to Team Chat"): the file uploads once, on the first chat's row; each
  * other chat gets a row of its own that waits for that upload (`shareOf`) and then sends the same
  * file by reference (`sharedMediaId`), so a 1 GB video to five chats goes up once. Each row sends,
  * fails and retries on its own. Call inside the transaction that wrote the source row.

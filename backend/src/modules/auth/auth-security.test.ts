@@ -26,7 +26,7 @@ afterEach(async () => {
   current = undefined;
 });
 
-const DOMAIN_MESSAGE = 'Only @corremadvisory.com email addresses can use Zuvo';
+const DOMAIN_MESSAGE = 'Only @corremadvisory.com email addresses can use Team Chat';
 
 describe('organization-only access', () => {
   it.each([

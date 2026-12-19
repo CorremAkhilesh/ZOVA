@@ -10,10 +10,10 @@ shift 2
 
 for attempt in $(seq 1 "$attempts"); do
   # --kill-after: a command that ignores SIGTERM (apt, a stuck download) is killed 30 s later.
-  if timeout --kill-after=30 "$limit" "$@"; then
-    exit 0
-  fi
+  # The exit status is read straight after the command (inside `if`, $? would be the if's own).
+  timeout --kill-after=30 "$limit" "$@"
   status=$?
+  [ "$status" -eq 0 ] && exit 0
   if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
     echo "::warning::attempt $attempt/$attempts timed out after ${limit}s: $*"
   else

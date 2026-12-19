@@ -97,7 +97,7 @@ describe('parseAllowedDomains', () => {
 describe('emailDomainNotAllowedMessage', () => {
   it('matches the agreed wording', () => {
     expect(emailDomainNotAllowedMessage(ORG)).toBe(
-      'Only @corremadvisory.com email addresses can use Zuvo',
+      'Only @corremadvisory.com email addresses can use Team Chat',
     );
   });
 });

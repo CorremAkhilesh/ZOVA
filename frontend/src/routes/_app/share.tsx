@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ShareScreen } from '@/features/share/components/ShareScreen';
 
-/** "Share to Zuvo": the service worker sends shares here (src/sw/share). Signed in only (_app). */
+/** "Share to Team Chat": the service worker sends shares here (src/sw/share). Signed in only (_app). */
 export const Route = createFileRoute('/_app/share')({
   validateSearch: z.object({
     // The router reads `?retry=1` as a number: take either.

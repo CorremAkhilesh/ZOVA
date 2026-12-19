@@ -105,12 +105,12 @@ describe('lock status', () => {
 describe('WebAuthn relying party', () => {
   it('is the app host, accepting the app and the CORS origins', () => {
     const config = webAuthnConfig({
-      APP_URL: 'https://app.zuvo.corremadvisory.com/',
-      CORS_ORIGINS: ['https://app.zuvo.corremadvisory.com', 'http://localhost:5191'],
+      APP_URL: 'https://app.teamchat.corremadvisory.com/',
+      CORS_ORIGINS: ['https://app.teamchat.corremadvisory.com', 'http://localhost:5191'],
     });
-    expect(config.rpID).toBe('app.zuvo.corremadvisory.com');
+    expect(config.rpID).toBe('app.teamchat.corremadvisory.com');
     expect(config.expectedOrigin).toEqual([
-      'https://app.zuvo.corremadvisory.com',
+      'https://app.teamchat.corremadvisory.com',
       'http://localhost:5191',
     ]);
   });

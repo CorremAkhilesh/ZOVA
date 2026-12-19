@@ -1,4 +1,6 @@
-# Zuvo
+# Team Chat
+
+Internal codename: **Zuvo** (packages `@zuvo/*`, server paths and the compose project keep it).
 
 [![CI](https://github.com/CorremAkhilesh/ZOVA/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/CorremAkhilesh/ZOVA/actions/workflows/ci.yml)
 
@@ -109,7 +111,7 @@ Work only on **`dev`**, using [Conventional Commits](https://www.conventionalcom
 CI. **`main`** only changes through a pull request from `dev`, merged with a merge commit, and only when the
 owner says so.
 
-Merging into `main` deploys to production (`https://zuvo.corremadvisory.com`, no staging) through
+Merging into `main` deploys to production (`https://teamchat.corremadvisory.com`, no staging) through
 `.github/workflows/deploy.yml`. Server setup: [docs/runbooks/first-deploy.md](docs/runbooks/first-deploy.md);
 backups: [docs/runbooks/backups.md](docs/runbooks/backups.md).
 

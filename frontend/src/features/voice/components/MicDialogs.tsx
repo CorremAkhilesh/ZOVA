@@ -1,3 +1,4 @@
+import { brand } from '@zuvo/config';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,9 @@ export function MicExplainDialog(props: {
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
       <DialogContent title={t('voice.permissionTitle')} className="max-w-sm">
-        <p className="text-sm text-text-muted">{t('voice.permissionBody')}</p>
+        <p className="text-sm text-text-muted">
+          {t('voice.permissionBody', { brand: brand.name })}
+        </p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={props.onClose}>
             {t('voice.notNow')}

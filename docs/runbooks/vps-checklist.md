@@ -4,7 +4,7 @@ Check these on the production server (host Nginx + Docker Compose, `docs/adr/000
 after setting it up and after any change to the Nginx site or the compose file. The setup itself:
 `docs/runbooks/first-deploy.md`.
 
-## Nginx (`deploy/nginx/zuvo.corremadvisory.com.conf`)
+## Nginx (`deploy/nginx/teamchat.corremadvisory.com.conf`)
 
 - **Large files.** Uploads reach the API as chunks of at most 8 MB on `/v1/uploads/*`; downloads are
   long streaming responses on `/v1/media/*`. The site file keeps these working:

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # CI only, sourced by nginx-smoke.sh and upload-smoke.sh: runs the REAL host Nginx site file
-# (deploy/nginx/zuvo.corremadvisory.com.conf) in an nginx:1.24 container (Ubuntu 24.04's version) on
+# (deploy/nginx/teamchat.corremadvisory.com.conf) in an nginx:1.24 container (Ubuntu 24.04's version) on
 # the host network, in front of the running stack, with a self-signed certificate where certbot's
 # would be. `c` is curl pointed at it.
-HOST=zuvo.corremadvisory.com
+HOST=teamchat.corremadvisory.com
 
 # start_host_nginx [site file]: the repo's site file unless another is given.
 start_host_nginx() {

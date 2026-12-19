@@ -1,7 +1,7 @@
 # The host Nginx site file
 
-`deploy/nginx/zuvo.corremadvisory.com.conf` is the source of truth. The server uses a **copy**,
-`/etc/nginx/sites-available/zuvo.corremadvisory.com`, and **a deploy never updates it**:
+`deploy/nginx/teamchat.corremadvisory.com.conf` is the source of truth. The server uses a **copy**,
+`/etc/nginx/sites-available/teamchat.corremadvisory.com`, and **a deploy never updates it**:
 `correm-deploy` builds and starts containers only, and must not touch the shared Nginx.
 
 So a fix to the site file reaches production only when the owner installs it by hand. In November
@@ -12,7 +12,7 @@ or file could be sent until the copy on the server was changed.
 ## How drift is caught
 
 - **Every deploy** (`.github/workflows/deploy.yml`, last step) runs `deploy/ci/live-routes.sh`
-  against `https://zuvo.corremadvisory.com`. Signed out, each critical route must reach the API
+  against `https://teamchat.corremadvisory.com`. Signed out, each critical route must reach the API
   (its own status and `x-request-id` header), never an Nginx redirect or error page: `/v1/ready`,
   `POST /v1/uploads`, an upload's `GET`/`PATCH`/`complete`, `/v1/media/…/link`, `/v1/chats`,
   `/v1/auth/me`, and the Socket.IO handshake. A red step there means the server's site file differs
@@ -23,7 +23,7 @@ or file could be sent until the copy on the server was changed.
 - **By hand**, any time (read-only):
 
   ```bash
-  sudo diff -u /etc/nginx/sites-available/zuvo.corremadvisory.com /var/www/zuvo/deploy/nginx/zuvo.corremadvisory.com.conf
+  sudo diff -u /etc/nginx/sites-available/teamchat.corremadvisory.com /var/www/zuvo/deploy/nginx/teamchat.corremadvisory.com.conf
   ```
 
   `/var/www/zuvo` is at the deployed commit, so no output means the server runs the repo's file.
@@ -31,26 +31,26 @@ or file could be sent until the copy on the server was changed.
 
 ## Changing the site file
 
-1. Change `deploy/nginx/zuvo.corremadvisory.com.conf` on `dev`. CI runs it in `nginx:1.24` with a
+1. Change `deploy/nginx/teamchat.corremadvisory.com.conf` on `dev`. CI runs it in `nginx:1.24` with a
    self-signed certificate and checks HTTP/2, headers, caching, WebSocket, every route and a real
    upload. Merge to `main` as usual; the deploy puts the new file in `/var/www/zuvo`.
 2. On the server (PuTTY), install it, with a dated backup, and reload only if `nginx -t` passes:
 
    ```bash
-   SITE=/etc/nginx/sites-available/zuvo.corremadvisory.com; BAK=/var/backups/zuvo/nginx/zuvo.corremadvisory.com.bak-$(date +%Y%m%d-%H%M%S); \
+   SITE=/etc/nginx/sites-available/teamchat.corremadvisory.com; BAK=/var/backups/zuvo/nginx/teamchat.corremadvisory.com.bak-$(date +%Y%m%d-%H%M%S); \
    sudo install -d -m 700 /var/backups/zuvo/nginx && sudo cp -a "$SITE" "$BAK" && echo "backup: $BAK" && \
-   sudo diff -u "$SITE" /var/www/zuvo/deploy/nginx/zuvo.corremadvisory.com.conf; \
-   sudo cp /var/www/zuvo/deploy/nginx/zuvo.corremadvisory.com.conf "$SITE" && \
+   sudo diff -u "$SITE" /var/www/zuvo/deploy/nginx/teamchat.corremadvisory.com.conf; \
+   sudo cp /var/www/zuvo/deploy/nginx/teamchat.corremadvisory.com.conf "$SITE" && \
    sudo nginx -t && sudo systemctl reload nginx && \
-   bash /var/www/zuvo/deploy/ci/live-routes.sh https://zuvo.corremadvisory.com
+   bash /var/www/zuvo/deploy/ci/live-routes.sh https://teamchat.corremadvisory.com
    ```
 
    Read the `diff` before it is applied: it shows exactly what changes. The last line must be
-   `Nginx routes OK on https://zuvo.corremadvisory.com`.
+   `Nginx routes OK on https://teamchat.corremadvisory.com`.
 3. If `nginx -t` fails or the site misbehaves, put the backup back:
 
    ```bash
-   SITE=/etc/nginx/sites-available/zuvo.corremadvisory.com; BAK=$(sudo ls -1t /var/backups/zuvo/nginx/ | head -n 1); \
+   SITE=/etc/nginx/sites-available/teamchat.corremadvisory.com; BAK=$(sudo ls -1t /var/backups/zuvo/nginx/ | head -n 1); \
    [ -n "$BAK" ] && sudo cp -a "/var/backups/zuvo/nginx/$BAK" "$SITE" && sudo nginx -t && sudo systemctl reload nginx && echo "restored $BAK"
    ```
 

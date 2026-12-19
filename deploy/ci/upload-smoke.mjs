@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-const ORIGIN = 'https://zuvo.corremadvisory.com';
+const ORIGIN = 'https://teamchat.corremadvisory.com';
 const EMAIL = `ci-upload-${Date.now()}@corremadvisory.com`;
 /** CRC-32 as PNG chunks use it. */
 function crc32(bytes) {

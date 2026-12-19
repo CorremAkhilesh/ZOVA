@@ -1,4 +1,4 @@
-# Share to Zuvo
+# Share to Team Chat
 
 Another app's **Share** menu can send files, photos, videos, links and text into Zuvo, like other
 messengers. It is the Web Share Target API: the installed app's manifest declares a `share_target`.
@@ -33,7 +33,7 @@ container like every other app path; it needs no change. `deploy/ci/prod-smoke.s
 - Windows / macOS Chrome or Edge, installed app: in the system share menu where the browser supports
   it.
 - iPhone / iPad: Apple does not list web apps in the share sheet. Users send from inside Zuvo with
-  📎 (Help → Share to Zuvo says so).
+  📎 (Help → Share to Team Chat says so).
 
 ## Security
 

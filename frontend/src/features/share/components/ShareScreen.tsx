@@ -23,7 +23,7 @@ function Notice({ text }: { text: string }) {
 }
 
 /**
- * /share: what another app shared ("Share to Zuvo"). Pick up to five chats, add a caption and send:
+ * /share: what another app shared ("Share to Team Chat"). Pick up to five chats, add a caption and send:
  * files go through the usual outbox (resumable, with progress in each chat). Text or a link alone
  * waits in one chat's message box instead, ready to edit.
  */

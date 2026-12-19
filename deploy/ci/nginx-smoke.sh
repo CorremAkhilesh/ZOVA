@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI only: runs the REAL host Nginx site file (deploy/nginx/zuvo.corremadvisory.com.conf) in an
+# CI only: runs the REAL host Nginx site file (deploy/nginx/teamchat.corremadvisory.com.conf) in an
 # nginx:1.24 container (Ubuntu 24.04's version) in front of the running stack, with a self-signed
 # certificate where certbot's would be, and checks TLS + HTTP/2, headers, cache rules, the proxy
 # routes and the WebSocket upgrade. Needs the stack from prod-smoke.sh. sudo bash deploy/ci/nginx-smoke.sh

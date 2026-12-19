@@ -1,5 +1,4 @@
 import { gzipSync } from 'node:zlib';
-import { brand } from '@zuvo/config';
 import { afterEach, describe, expect, it } from 'vitest';
 import { pinnedLookup } from './http-request.ts';
 import { safeFetch } from './safe-fetch.ts';
@@ -145,7 +144,7 @@ describe('safeFetch — requests', () => {
     const result = await safeFetch(s.url('/page'), localOptions());
     expect(result).toMatchObject({ ok: true, url: s.url('/page'), mimeType: 'text/html' });
     const headers = s.lastHeaders();
-    expect(headers?.['user-agent']).toContain(`${brand.name}LinkPreview/1.0`);
+    expect(headers?.['user-agent']).toContain('TeamChatLinkPreview/1.0');
     expect(headers?.accept).toBe('text/html,application/xhtml+xml');
     expect(headers?.host).toBe(`site.test:${s.port}`);
   });

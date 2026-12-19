@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Checks that the host Nginx site in front of the API passes the critical routes through as they
 # are: no redirect, no Nginx error page. The site file on the server is a copy that a deploy does
-# not update, so it can drift from deploy/nginx/zuvo.corremadvisory.com.conf (Nov 2026: a stale
+# not update, so it can drift from deploy/nginx/teamchat.corremadvisory.com.conf (Nov 2026: a stale
 # `location /v1/uploads/` turned every POST /v1/uploads into a 301, and no file could be sent).
 # Signed-out requests only: each must reach the API (its own status and x-request-id header).
-#   bash deploy/ci/live-routes.sh https://zuvo.corremadvisory.com
+#   bash deploy/ci/live-routes.sh https://teamchat.corremadvisory.com
 #   CURL_EXTRA="--resolve host:443:127.0.0.1 -k" bash deploy/ci/live-routes.sh https://host   (CI)
 set -euo pipefail
 base="${1:?usage: live-routes.sh <https://origin>}"
@@ -51,7 +51,7 @@ else
   failed=1
 fi
 
-# "Share to Zuvo" with no service worker yet: the web container sends it to /share?retry=1 (a static
+# "Share to Team Chat" with no service worker yet: the web container sends it to /share?retry=1 (a static
 # server would answer 405). Served by the web container, so no API request id here.
 share="$(curl -sS -o /dev/null -D - --max-time 15 -X POST -F text=hi "${extra[@]}" "$base/share-target" | tr -d '\r' || true)"
 share_status="$(sed -n '1s/^HTTP[^ ]* \([0-9]*\).*/\1/p' <<< "$share")"
@@ -63,7 +63,7 @@ else
 fi
 
 if [ "$failed" -ne 0 ]; then
-  echo "::error title=Nginx routes::The Nginx site in front of $base does not pass every API route through. Compare it with deploy/nginx/zuvo.corremadvisory.com.conf (docs/runbooks/nginx-site.md)."
+  echo "::error title=Nginx routes::The Nginx site in front of $base does not pass every API route through. Compare it with deploy/nginx/teamchat.corremadvisory.com.conf (docs/runbooks/nginx-site.md)."
   exit 1
 fi
 echo "Nginx routes OK on $base"

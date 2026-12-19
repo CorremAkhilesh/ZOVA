@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { expectSent, newPerson, openChatWith, openFromList, send, thread } from './chat-helpers';
 import { SLOW, waitForActiveServiceWorker } from './helpers';
 
-// "Share to Zuvo": another app posts files and text to /share-target (the manifest's share_target).
+// "Share to Team Chat": another app posts files and text to /share-target (the manifest's share_target).
 // Here the same post comes from a form, so it goes through the real service worker: two files and a
 // line of text, sent to two chats, which both receive them.
 

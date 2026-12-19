@@ -28,3 +28,6 @@ overrides:
   # GHSA-37g9-w4hg-h9qr (high): memory exhaustion via unbounded automatic pongs (backend >
   # socket.io-client > engine.io-client). 8.23.0 is the version engine.io already uses.
   ws@>=8.0.0 <8.23.0: 8.23.0
+  # GHSA-qmhq-mh7j-xr7c (critical) and GHSA-77w5-j825-v4qm (high) in the MongoDB driver before 7.8.0:
+  # only mongodb-memory-server (tests) still pinned ~7.5.0. 7.9.1 is the driver the app already runs.
+  mongodb@>=3.3.3 <7.8.0: 7.9.1
