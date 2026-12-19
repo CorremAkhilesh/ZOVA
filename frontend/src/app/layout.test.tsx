@@ -63,7 +63,7 @@ describe('screens', () => {
   it('shows the email sign-in screen when signed out', async () => {
     server.use(signedOut());
     await renderApp('/');
-    expect(screen.getByRole('heading', { name: 'Welcome to Zuvo' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome to Team Chat' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Work email' })).toBeEnabled();
     expect(screen.queryByText(/design preview/i)).not.toBeInTheDocument();
   });

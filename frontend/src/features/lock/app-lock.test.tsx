@@ -155,7 +155,7 @@ describe('Unlock with Windows Hello / fingerprint', () => {
     stubBiometric(true);
     expect(isIpHost('127.0.0.1')).toBe(true);
     expect(isIpHost('[::1]')).toBe(true);
-    expect(isIpHost('app.zuvo.corremadvisory.com')).toBe(false);
+    expect(isIpHost('app.teamchat.corremadvisory.com')).toBe(false);
     expect(await platformBiometricAvailable('127.0.0.1')).toBe(false);
     expect(await platformBiometricAvailable('localhost')).toBe(true);
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });

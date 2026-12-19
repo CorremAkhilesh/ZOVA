@@ -22,7 +22,8 @@ export const SAFE_FETCH_DEFAULTS = {
 } as const;
 
 /** Generic, honest crawler User-Agent; the product name comes from the brand config. */
-export const USER_AGENT = `Mozilla/5.0 (compatible; ${brand.name}LinkPreview/1.0)`;
+/** A User-Agent product name has no spaces: "Team Chat" → "TeamChatLinkPreview". */
+export const USER_AGENT = `Mozilla/5.0 (compatible; ${brand.name.replace(/\s+/g, '')}LinkPreview/1.0)`;
 
 /** The system resolver, returning every A and AAAA address. */
 export const systemResolve: ResolveHost = async (hostname) => {

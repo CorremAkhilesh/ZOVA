@@ -13,7 +13,7 @@ deploys by itself (`.github/workflows/deploy.yml`). Design: `docs/adr/0009-produ
 
 | What              | Value                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
-| URL               | `https://zuvo.corremadvisory.com` (DNS already points at the server)       |
+| URL               | `https://teamchat.corremadvisory.com` (DNS already points at the server)   |
 | Ports (127.0.0.1) | `7155` web, `7156` API: free in the server's port plan                     |
 | Code              | `/var/www/zuvo` (root-owned git checkout of `CorremAkhilesh/ZOVA`)         |
 | Env file          | `/var/www/zuvo/deploy/.env.prod` (600, from `deploy/scripts/setup-env.sh`) |
@@ -36,7 +36,7 @@ deploys by itself (`.github/workflows/deploy.yml`). Design: `docs/adr/0009-produ
 | Certbot files         | `ls /etc/letsencrypt/options-ssl-nginx.conf /etc/letsencrypt/ssl-dhparams.pem`          | both listed                     |
 | Deploy script         | `ls -l /usr/local/bin/correm-deploy; sudo /usr/local/bin/correm-deploy 2>&1 \| tail -1` | `root root`, the app list       |
 | deploy user + sudoers | `id deploy; sudo cat /etc/sudoers.d/correm-deploy \| tail -1`                           | uid, the one NOPASSWD line      |
-| DNS                   | `getent hosts zuvo.corremadvisory.com`                                                  | `<SERVER_IP>`                   |
+| DNS                   | `getent hosts teamchat.corremadvisory.com`                                              | `<SERVER_IP>`                   |
 | Nothing of Zuvo yet   | `ls -d /var/www/zuvo /var/data/zuvo /etc/nginx/sites-available/zuvo* 2>&1`              | three "No such file" lines      |
 | Host tools            | `node -v; rsync --version \| head -1; openssl version`                                  | a version each                  |
 
@@ -88,14 +88,14 @@ redis, api and web `healthy`; backup and migrate `Exited (0)`), `curl -s 127.0.0
 ## 5. Nginx site + certificate
 
 1. Headers snippet: `sudo install -m 644 /var/www/zuvo/infra/nginx/security-headers.conf /etc/nginx/snippets/zuvo-security-headers.conf`
-2. Certificate first (the site file needs it): `sudo certbot certonly --nginx -d zuvo.corremadvisory.com`
-3. Site: `sudo install -m 644 /var/www/zuvo/deploy/nginx/zuvo.corremadvisory.com.conf /etc/nginx/sites-available/zuvo.corremadvisory.com`,
+2. Certificate first (the site file needs it): `sudo certbot certonly --nginx -d teamchat.corremadvisory.com`
+3. Site: `sudo install -m 644 /var/www/zuvo/deploy/nginx/teamchat.corremadvisory.com.conf /etc/nginx/sites-available/teamchat.corremadvisory.com`,
    symlink it into `sites-enabled`, then **`sudo nginx -t`** and only then `sudo systemctl reload nginx`.
    A deploy never updates this copy: later changes to the site file follow `docs/runbooks/nginx-site.md`.
-4. Check: `curl -sI https://zuvo.corremadvisory.com/ | head -1` → `HTTP/2 200`;
-   `sudo certbot renew --dry-run --cert-name zuvo.corremadvisory.com` → success.
+4. Check: `curl -sI https://teamchat.corremadvisory.com/ | head -1` → `HTTP/2 200`;
+   `sudo certbot renew --dry-run --cert-name teamchat.corremadvisory.com` → success.
 
-Undo (only Zuvo's files): remove the two `zuvo.corremadvisory.com` files from `sites-enabled` and
+Undo (only Zuvo's files): remove the two `teamchat.corremadvisory.com` files from `sites-enabled` and
 `sites-available`, `nginx -t`, reload. When `security-headers.conf` changes in the repo, copy it
 again and `nginx -t` + reload.
 
@@ -109,8 +109,8 @@ again and `nginx -t` + reload.
    `VPS_KNOWN_HOSTS` (`ssh-keyscan -p <SSH_PORT> -t ed25519 <SERVER_IP>`; its fingerprint must be
    `<HOST_KEY_FINGERPRINT>`).
 3. Until all five exist, the deploy job skips with a notice. After that, every merge to `main` runs
-   CI, then `correm-deploy zuvo <sha>`, then `https://zuvo.corremadvisory.com/v1/ready`, then checks
-   that `https://zuvo.corremadvisory.com/v1/health` names that commit (`"commit": "<short sha>"`).
+   CI, then `correm-deploy zuvo <sha>`, then `https://teamchat.corremadvisory.com/v1/ready`, then checks
+   that `https://teamchat.corremadvisory.com/v1/health` names that commit (`"commit": "<short sha>"`).
 
 ## 7. Backups
 
@@ -121,7 +121,7 @@ Details, the real restore and the off-server options: `docs/runbooks/backups.md`
 
 ## 8. Final checks (browser)
 
-1. Sign in at `https://zuvo.corremadvisory.com` as `novaadmin@corremadvisory.com` (OTP email
+1. Sign in at `https://teamchat.corremadvisory.com` as `novaadmin@corremadvisory.com` (OTP email
    arrives; Settings shows the admin screens).
 2. A second `@corremadvisory.com` account in another browser; chat both ways (ticks, typing).
 3. Send a photo, a 50 MB video and a voice note; play the video and seek.

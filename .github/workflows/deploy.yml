@@ -30,7 +30,7 @@ concurrency:
 
 env:
   APP: zuvo
-  PUBLIC_URL: https://zuvo.corremadvisory.com
+  PUBLIC_URL: https://teamchat.corremadvisory.com
 
 jobs:
   ci:
@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 45
     environment:
       name: production
-      url: https://zuvo.corremadvisory.com
+      url: https://teamchat.corremadvisory.com
     steps:
       - name: Check the deploy secrets
         id: secrets
@@ -142,7 +142,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # The server's Nginx site file is a copy a deploy never updates: this catches it drifting from
-      # deploy/nginx/zuvo.corremadvisory.com.conf (redirects, routes not reaching the API).
+      # deploy/nginx/teamchat.corremadvisory.com.conf (redirects, routes not reaching the API).
       - name: Nginx routes on the live site (no redirects, every route reaches the API)
         if: steps.secrets.outputs.ready == 'true'
         run: bash deploy/ci/live-routes.sh "$PUBLIC_URL"

@@ -1,8 +1,11 @@
-# Zuvo — WhatsApp-class messenger as a Web App + PWA
+# Team Chat (codename Zuvo) — WhatsApp-class messenger as a Web App + PWA
 
 - **Owner:** Correm Advisory India Pvt. Ltd.
 - **Domain:** corremadvisory.com
 - **Brand:** the brand name lives **only** in `shared/config/brand.ts`. Never hard-code it elsewhere.
+  Users see **Team Chat** at `teamchat.corremadvisory.com` (renamed Dec 2026). "Zuvo" stays the internal
+  codename: package names (`@zuvo/*`), the compose project, server paths (`/var/*/zuvo`), `zuvo_prod`,
+  image names, env var names and storage keys keep it on purpose.
 
 ---
 
@@ -271,7 +274,7 @@
   (and cached in Redis). Better Auth's `expiresIn` is the longest allowed (90 days); the session-create hook sets
   each new login's `expiresAt`, and the cookie `Max-Age`, the Redis cache TTL and the socket timer all follow it.
 - **Production is same-origin:** the server's Nginx sends `/` to the web container and `/v1` +
-  `/socket.io` to the API, so `API_URL` = `APP_URL` = `https://zuvo.corremadvisory.com`.
+  `/socket.io` to the API, so `API_URL` = `APP_URL` = `https://teamchat.corremadvisory.com`.
 - **OTP emails** go through the BullMQ `email` queue (`pnpm dev` also starts the worker). Codes are
   stored hashed, jobs are deleted once sent, and email content is redacted from logs.
 - **`NODE_ENV=test`:** an in-memory mailer, plus `GET /v1/test/outbox/latest` (test only) so tests and
@@ -326,16 +329,16 @@
 **Production only, no staging** (`docs/adr/0009-production-hosting.md`). The server also runs other
 companies' apps: never touch their Nginx sites, containers, databases or ports.
 
-| What    | Value                                                                                  |
-| ------- | -------------------------------------------------------------------------------------- |
-| Origin  | `https://zuvo.corremadvisory.com`: app at `/`, API at `/v1`, realtime at `/socket.io`  |
-| Proxy   | Host Nginx, HTTP/2, Certbot: `deploy/nginx/zuvo.corremadvisory.com.conf`               |
-| Ports   | `127.0.0.1:7155` web, `127.0.0.1:7156` API. Nothing else published (Docker skips ufw)  |
-| Compose | project `zuvo`, `deploy/docker-compose.prod.yml`, code in `/var/www/zuvo` (root-owned) |
-| Env     | `/var/www/zuvo/deploy/.env.prod` (600), created once by `deploy/scripts/setup-env.sh`  |
-| Data    | `/var/data/zuvo/{db,redis,uploads}` (bind mounts). Never `docker compose down -v`      |
-| Backups | `/var/backups/zuvo`: pre-deploy dumps + daily dump/media (14 days), cron 21:00 UTC     |
-| DB      | `zuvo_prod` in its own `mongo:8.0` container; Redis in its own container               |
+| What    | Value                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------- |
+| Origin  | `https://teamchat.corremadvisory.com`: app at `/`, API at `/v1`, realtime at `/socket.io` |
+| Proxy   | Host Nginx, HTTP/2, Certbot: `deploy/nginx/teamchat.corremadvisory.com.conf`              |
+| Ports   | `127.0.0.1:7155` web, `127.0.0.1:7156` API. Nothing else published (Docker skips ufw)     |
+| Compose | project `zuvo`, `deploy/docker-compose.prod.yml`, code in `/var/www/zuvo` (root-owned)    |
+| Env     | `/var/www/zuvo/deploy/.env.prod` (600), created once by `deploy/scripts/setup-env.sh`     |
+| Data    | `/var/data/zuvo/{db,redis,uploads}` (bind mounts). Never `docker compose down -v`         |
+| Backups | `/var/backups/zuvo`: pre-deploy dumps + daily dump/media (14 days), cron 21:00 UTC        |
+| DB      | `zuvo_prod` in its own `mongo:8.0` container; Redis in its own container                  |
 
 - **No separate landing website** (decided in Step 19). Install guides, FAQ, privacy note and contact
   live in the app under Settings → Help & About (`/help/...`). These pages are public (no sign-in)
@@ -363,12 +366,12 @@ companies' apps: never touch their Nginx sites, containers, databases or ports.
   runs CI on that commit, then over SSH `sudo -n /usr/local/bin/correm-deploy zuvo <sha>`:
   fetch → build → `up -d --wait` (pre-deploy `mongodump` → `db:sync-indexes --expect-db zuvo_prod` →
   api/worker) → health on `127.0.0.1:7156/v1/ready` and `:7155/health` → automatic rollback to the
-  previous commit if unhealthy; then `https://zuvo.corremadvisory.com/v1/ready`, and `/v1/health` must
+  previous commit if unhealthy; then `https://teamchat.corremadvisory.com/v1/ready`, and `/v1/health` must
   name the merged commit. It skips (green) while the `VPS_*` secrets are missing. A push to `dev`
   never deploys.
 - **Host Nginx site file:** the server's copy is never updated by a deploy. Every deploy checks the
   live routes with `deploy/ci/live-routes.sh` (no redirects; each route reaches the API), and a
-  change to `deploy/nginx/zuvo.corremadvisory.com.conf` is installed by hand: `docs/runbooks/nginx-site.md`.
+  change to `deploy/nginx/teamchat.corremadvisory.com.conf` is installed by hand: `docs/runbooks/nginx-site.md`.
 - **Which build is live:** `GET /v1/health` returns `version`, `commit` (short SHA, or `unknown`) and
   `builtAt`; Help → About shows "Version x.y.z (abc1234)". The images read the SHA from the detached
   `.git/HEAD` that `correm-deploy` checks out (`.dockerignore` lets in only HEAD and branch refs; a

@@ -33,7 +33,7 @@ test('a disallowed domain is rejected', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Work email' }).fill('someone@gmail.com');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('alert')).toHaveText(
-    'Only @corremadvisory.com email addresses can use Zuvo',
+    'Only @corremadvisory.com email addresses can use Team Chat',
   );
   await expect(page).toHaveURL(/\/$/);
 
@@ -44,6 +44,6 @@ test('a disallowed domain is rejected', async ({ page }) => {
   });
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(
-    'Only @corremadvisory.com email addresses can use Zuvo',
+    'Only @corremadvisory.com email addresses can use Team Chat',
   );
 });

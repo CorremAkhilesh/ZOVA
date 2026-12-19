@@ -2,7 +2,7 @@ import { useHelpText } from '../content';
 import { HelpPage, HelpSection, Points, Steps } from './HelpPage';
 
 /**
- * /help/share: "Share to Zuvo" from other apps. Android and desktop Chrome/Edge list the installed
+ * /help/share: "Share to Team Chat" from other apps. Android and desktop Chrome/Edge list the installed
  * app in their share menu; iPhone does not let web apps in, so there it is the 📎 button.
  */
 export function ShareGuide() {

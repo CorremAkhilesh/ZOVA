@@ -6,12 +6,12 @@
 
 Zuvo runs in production on the company's existing Ubuntu server, which already hosts other apps.
 
-- **One origin, no staging.** `https://zuvo.corremadvisory.com` serves the app, `/v1` and
+- **One origin, no staging.** `https://teamchat.corremadvisory.com` serves the app, `/v1` and
   `/socket.io`. There is no staging stack, and no `app.` / `api.` / `dev-app.` hosts.
 - **Host Nginx, not Caddy.** The server's own Nginx (ports 80/443, certificates from Certbot) is the
   only public entry. It proxies `/` to the web container and `/v1` + `/socket.io` to the API, adds
   the app's security headers (`infra/nginx/security-headers.conf`) and serves HTTP/2. The site file
-  is `deploy/nginx/zuvo.corremadvisory.com.conf`.
+  is `deploy/nginx/teamchat.corremadvisory.com.conf`.
 - **Own MongoDB in Docker, not Atlas, for production.** A `mongo:8.0` container (single-node
   replica set `rs0`, so transactions work; auth and a key file) holds `zuvo_prod`. Development keeps
   using Atlas (`zuvo_dev<N>`), and tests keep using `mongodb-memory-server`.

@@ -25,7 +25,7 @@ umask 077
 
 DATA_ROOT="${ZUVO_DATA_DIR:-/var/data/zuvo}"
 BACKUP_ROOT="${ZUVO_BACKUP_DIR:-/var/backups/zuvo}"
-PUBLIC_URL=https://zuvo.corremadvisory.com
+PUBLIC_URL=https://teamchat.corremadvisory.com
 SMTP_USER=nova@corremadvisory.com
 
 DEPLOY_DIR="$(cd "$(dirname "$0")/.." && pwd)"

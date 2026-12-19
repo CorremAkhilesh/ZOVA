@@ -257,7 +257,7 @@ Backend authorization findings: see section 7.
   response, and the Nginx snippet is current.
 - `pnpm --filter @zuvo/frontend exec playwright test e2e/csp.spec.ts` (after `vite build`) — no CSP
   violation on the main screens.
-- `curl -sI https://zuvo.corremadvisory.com/ | grep -i -E 'content-security|strict-transport'`
+- `curl -sI https://teamchat.corremadvisory.com/ | grep -i -E 'content-security|strict-transport'`
   after deploying.
 
 ## 6. Changing a header

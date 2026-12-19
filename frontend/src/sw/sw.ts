@@ -8,7 +8,7 @@
  *   and there is no runtime caching of API data.
  * - Web Push (Step 18): shows notifications, handles their actions and keeps the subscription. The
  *   logic lives in ./push (tested there); this file only connects it to the worker's events.
- * - "Share to Zuvo": the manifest's share target posts files and text to /share-target; they are
+ * - "Share to Team Chat": the manifest's share target posts files and text to /share-target; they are
  *   kept on this device (./share) and the window goes on to /share to pick chats.
  */
 import { clientsClaim, setCacheNameDetails } from 'workbox-core';

@@ -147,7 +147,7 @@ describe('new-login alert and "This wasn’t me"', () => {
     await signIn(app, asha);
     await vi.waitFor(() => expect(alertToken(app, asha)).toBeTruthy(), { timeout: 15_000 });
     const alert = outbox(app).lastTo(asha);
-    expect(alert?.subject).toBe('New sign-in to your Zuvo account');
+    expect(alert?.subject).toBe('New sign-in to your Team Chat account');
     expect(alert?.text).toMatch(/Time: .+ IST/);
     expect(alert?.text).toContain('http://localhost:5173/security/not-me#token=');
     expect(alert?.html).toContain('This wasn’t me');

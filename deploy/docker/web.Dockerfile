@@ -1,6 +1,6 @@
 # Web image: the built PWA (frontend/dist) served by unprivileged Nginx on :8080. Build context: repo root.
 # The host Nginx in front adds TLS, HTTP/2, the security headers and the cache rules
-# (deploy/nginx/zuvo.corremadvisory.com.conf). Production build: NODE_ENV=production, never "test".
+# (deploy/nginx/teamchat.corremadvisory.com.conf). Production build: NODE_ENV=production, never "test".
 ARG NODE_IMAGE=node:24-alpine
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.29-alpine
 

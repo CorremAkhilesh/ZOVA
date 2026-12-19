@@ -101,7 +101,7 @@ function build() {
   return { outbox, uploader };
 }
 
-/** One file to three chats ("Share to Zuvo"). */
+/** One file to three chats ("Share to Team Chat"). */
 const share = (outbox: Outbox) =>
   outbox.enqueueMedia({
     chatId: 'c1',

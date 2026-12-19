@@ -86,7 +86,7 @@ export default defineConfig({
           type: 'image/png',
           purpose: icon.purpose,
         })),
-        // "Share to Zuvo" from other apps (Android, and desktop Chrome/Edge where supported). The
+        // "Share to Team Chat" from other apps (Android, and desktop Chrome/Edge where supported). The
         // service worker takes the post (src/sw/share); /share picks the chats.
         share_target: {
           action: '/share-target',

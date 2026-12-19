@@ -35,7 +35,11 @@ export function EmailStep() {
     event.preventDefault();
     const address = normalizeEmail(email);
     if (!isAllowedEmail(address, domains)) {
-      setClientError(address.includes('@') ? t('auth.errors.domain') : t('auth.errors.invalid'));
+      setClientError(
+        address.includes('@')
+          ? t('auth.errors.domain', { brand: brand.name })
+          : t('auth.errors.invalid'),
+      );
       return;
     }
     setClientError('');

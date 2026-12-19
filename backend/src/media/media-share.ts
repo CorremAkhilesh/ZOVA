@@ -5,7 +5,7 @@ import type { MediaDoc } from '../db/chat-models.ts';
 import { AppError } from '../lib/errors.ts';
 
 /**
- * A file of mine, already uploaded, sent again by reference ("Share to Zuvo": one upload, several
+ * A file of mine, already uploaded, sent again by reference ("Share to Team Chat": one upload, several
  * chats; like a forward, the file stays until no message refers to it). Mine and ready only, and
  * never a view-once file. If no message holds it yet (its first message failed), this one does, so
  * the orphan cleanup cannot take it.

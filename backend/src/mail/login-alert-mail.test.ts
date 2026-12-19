@@ -12,7 +12,7 @@ const props = {
 describe('new-login alert email', () => {
   it('names the device, browser, OS and the time in IST', async () => {
     const message = await loginAlertEmail('asha@corremadvisory.com', props);
-    expect(message.subject).toBe('New sign-in to your Zuvo account');
+    expect(message.subject).toBe('New sign-in to your Team Chat account');
     expect(message.text).toContain('Device: desktop');
     expect(message.text).toContain('Browser: Firefox 140');
     expect(message.text).toContain('Operating system: Windows 11');

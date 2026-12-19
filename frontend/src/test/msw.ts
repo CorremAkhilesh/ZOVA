@@ -36,7 +36,7 @@ export function sessionFixture(overrides: Partial<SessionResponse> = {}): Sessio
       email: 'kiran@corremadvisory.com',
       displayName: 'Kiran Rao',
       username: 'kiran',
-      about: "Hey there! I'm using Zuvo",
+      about: "Hey there! I'm using Team Chat",
       avatar: null,
       role: 'user',
       status: 'active',

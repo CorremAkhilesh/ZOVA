@@ -1,5 +1,5 @@
 /**
- * Shared items ("Share to Zuvo"), waiting for the /share page: kept in their own small IndexedDB
+ * Shared items ("Share to Team Chat"), waiting for the /share page: kept in their own small IndexedDB
  * database on this device only, read by the page once and deleted right after use. Anything older
  * than a day is deleted too, so nothing shared lingers. Used by the service worker and the page.
  */

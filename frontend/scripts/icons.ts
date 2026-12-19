@@ -21,9 +21,13 @@ import {
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const source = readFileSync(`${publicDir}icons/source.svg`, 'utf8');
 
-/** The "Z" glyph alone (from source.svg), for full-bleed and splash layouts. */
+/**
+ * The mark alone (as in source.svg): two chat bubbles, the back one lighter and cut away around the
+ * front one. White shapes only, so it also works as a monochrome badge.
+ */
 const GLYPH =
-  '<path d="M20 22h24L22 42h22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+  '<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round"><rect x="13" y="25" width="28" height="20" rx="8"/><path d="M17 42 15 51 25 44Z"/></g></mask></defs>' +
+  '<g fill="#fff"><g mask="url(#cut)" opacity=".6"><rect x="24" y="13" width="27" height="19" rx="8"/><path d="M45 29 49 38 39 31Z"/></g><rect x="13" y="25" width="28" height="20" rx="8"/><path d="M17 42 15 51 25 44Z"/></g>';
 const GRADIENT =
   '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#14B8A6"/></linearGradient></defs>';
 
@@ -34,7 +38,7 @@ const fullBleed = (glyphScale: number) => {
 };
 
 /** Monochrome badge: the glyph alone, white on transparent, cropped to fill the square. */
-const BADGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 36 36">${GLYPH}</svg>`;
+const BADGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 44 44">${GLYPH}</svg>`;
 
 async function render(
   page: Page,

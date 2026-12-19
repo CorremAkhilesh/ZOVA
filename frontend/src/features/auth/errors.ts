@@ -1,3 +1,4 @@
+import { brand } from '@zuvo/config';
 import i18n, { type TFunction } from 'i18next';
 import { ApiClientError } from '@/lib/api-client';
 
@@ -36,7 +37,7 @@ export function authErrorMessage(error: unknown, t: TFunction): string {
         wait: formatWait(details?.retryAfterSeconds ?? 60, t),
       });
     case 'EMAIL_DOMAIN_NOT_ALLOWED':
-      return t('auth.errors.domain');
+      return t('auth.errors.domain', { brand: brand.name });
     case 'ACCOUNT_DEACTIVATED':
       return t('auth.errors.deactivated');
     case 'ACCOUNT_SUSPENDED':
